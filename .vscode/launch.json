@@ -1,0 +1,70 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "① 调试主程序 JiYuKiller.App (GUI)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/JiYuKiller.App/bin/Debug/net10.0-windows/JiYuKiller.App.dll",
+      "cwd": "${workspaceFolder}/src/JiYuKiller.App",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": false
+    },
+    {
+      "name": "② 跑全量自检 JiYuKiller.Tests (73 项)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-tests",
+      "program": "${workspaceFolder}/src/JiYuKiller.Tests/bin/Debug/net10.0-windows/JiYuKiller.Tests.dll",
+      "cwd": "${workspaceFolder}/src",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "justMyCode": false
+    },
+    {
+      "name": "③ 调试命令行 JiYuKiller.Host",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-host",
+      "program": "${workspaceFolder}/src/JiYuKiller.Host/bin/Debug/net10.0-windows/JiYuKiller.Host.dll",
+      "args": ["jfglzs"],
+      "cwd": "${workspaceFolder}/src/JiYuKiller.Host",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "justMyCode": false
+    },
+    {
+      "name": "④ 调试被控端 agent (回环)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-agent",
+      "program": "${workspaceFolder}/src/JiYuKiller.Agent/bin/Debug/net10.0-windows/JiYuKiller.Agent.dll",
+      "args": ["-server", "127.0.0.1:9451"],
+      "cwd": "${workspaceFolder}/src/JiYuKiller.Agent",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "justMyCode": false
+    },
+    {
+      "name": "⑤ 模拟局域网联调 (假教师端 + 3 台学生机)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-host",
+      "program": "${workspaceFolder}/src/JiYuKiller.Host/bin/Debug/net10.0-windows/JiYuKiller.Host.dll",
+      "args": ["sim-teacher"],
+      "cwd": "${workspaceFolder}/src/JiYuKiller.Host",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "justMyCode": false
+    }
+  ],
+  "compounds": [
+    {
+      "name": "双端联调 (agent 被控端 + 主程序 GUI)",
+      "configurations": ["④ 调试被控端 agent (回环)", "① 调试主程序 JiYuKiller.App (GUI)"],
+      "stopAll": true
+    }
+  ]
+}

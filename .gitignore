@@ -1,0 +1,48 @@
+# ── .NET 构建产物 ─────────────────────────────────────────────
+bin/
+obj/
+publish/
+*.user
+*.suo
+*.userprefs
+
+# ── 沙箱/工具缓存（不参与版本管理）─────────────────────────────
+.dotnet/
+.nuget/
+.tmp/
+.pylibs/
+.wheels/
+help-cache/
+
+# ── 逆向工程素材：第三方仓库、安装包、解包产物（体积过大，本地保留）──
+_src/
+installers/
+_analysis/
+docs/analysis/work-re/
+
+# ── 发布产物（构建生成，走 GitHub Release 附件分发）────────────
+release/JiYuKiller.App/
+release/JiYuKiller.Agent/
+release/JiYuKiller.Host/
+release/*.zip
+.tmp/pack/
+
+# ── 临时文件与调试输出 ────────────────────────────────────────
+*.log
+*.tmp
+_sm.txt
+_smoke*.txt
+_snap_*
+_shot_*
+_out_*.txt
+_crop_*.png
+
+# ── 系统文件 ─────────────────────────────────────────────────
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ── 本地私有配置（含服务器地址/口令，切勿提交）─────────────────
+appsettings.local.json
+servers.local.json
+*.secret

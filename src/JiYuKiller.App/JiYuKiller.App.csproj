@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JiYuKiller.Core\JiYuKiller.Core.csproj" />
+  </ItemGroup>
+
+  <!-- 内置图文手册：Markdown + 13 张界面截图，打包进 exe，帮助窗口不依赖外部文件 -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\使用手册-图文版.md" LogicalName="manual.md" />
+    <EmbeddedResource Include="..\..\docs\img\tab0.png" LogicalName="img.tab0.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab1.png" LogicalName="img.tab1.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab2.png" LogicalName="img.tab2.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab3.png" LogicalName="img.tab3.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab4.png" LogicalName="img.tab4.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab5.png" LogicalName="img.tab5.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab6.png" LogicalName="img.tab6.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab7.png" LogicalName="img.tab7.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab8.png" LogicalName="img.tab8.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab9.png" LogicalName="img.tab9.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab10.png" LogicalName="img.tab10.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab11.png" LogicalName="img.tab11.png" />
+    <EmbeddedResource Include="..\..\docs\img\tab12.png" LogicalName="img.tab12.png" />
+  </ItemGroup>
+
+</Project>

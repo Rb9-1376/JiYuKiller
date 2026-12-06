@@ -1,0 +1,69 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["build", "${workspaceFolder}/src/JiYuKiller.App/JiYuKiller.App.csproj", "-v", "q"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "build-all",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["build", "${workspaceFolder}/src/JiYuKiller.sln", "-v", "q"],
+      "problemMatcher": "$msCompile",
+      "group": "build"
+    },
+    {
+      "label": "build-tests",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["build", "${workspaceFolder}/src/JiYuKiller.Tests/JiYuKiller.Tests.csproj", "-v", "q"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build-host",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["build", "${workspaceFolder}/src/JiYuKiller.Host/JiYuKiller.Host.csproj", "-v", "q"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build-agent",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["build", "${workspaceFolder}/src/JiYuKiller.Agent/JiYuKiller.Agent.csproj", "-v", "q"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "run-tests",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["run", "--project", "${workspaceFolder}/src/JiYuKiller.Tests/JiYuKiller.Tests.csproj", "-v", "q"],
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "publish (Release 三产物)",
+      "command": "powershell",
+      "type": "process",
+      "args": [
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+        "dotnet publish src/JiYuKiller.App/JiYuKiller.App.csproj -c Release -o release/JiYuKiller.App -v q; dotnet publish src/JiYuKiller.Agent/JiYuKiller.Agent.csproj -c Release -o release/JiYuKiller.Agent -v q; dotnet publish src/JiYuKiller.Host/JiYuKiller.Host.csproj -c Release -o release/JiYuKiller.Host -v q"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "package (打 zip 发布包)",
+      "command": "powershell",
+      "type": "process",
+      "args": [
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/tools/package-release.ps1"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
