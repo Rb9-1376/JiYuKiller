@@ -1,4 +1,4 @@
-# JiYuKiller v3.0.0-beta.1 · 测试版发布说明
+﻿# JiYuKiller v3.0.0-beta.1 · 测试版发布说明
 
 > **这是测试版（Beta / Pre-release）**，功能与界面仍可能变动，请在自己的授权环境中验证后再用于生产。
 
@@ -83,3 +83,18 @@
 - 源码：同 tag `v3.0.0-beta.1`
 
 作者：**Rb9-1376** · 邮箱：1709854716@qq.com
+
+## 发布资产（四个单文件 exe）
+
+| 文件 | 形态 | 适用系统 |
+|---|---|---|
+| JiYuKiller-3.0.0-beta.1-setup-x64.exe | 安装程序（推荐） | 64 位 Windows |
+| JiYuKiller-3.0.0-beta.1-setup-x86.exe | 安装程序 | 32 位 Windows |
+| JiYuKiller-3.0.0-beta.1-portable-x64.exe | 单文件免安装 | 64 位 Windows |
+| JiYuKiller-3.0.0-beta.1-portable-x86.exe | 单文件免安装 | 32 位 Windows |
+
+- 单文件：主程序 + Agent + 命令行 Host 全部内嵌，约 2.0 MB，无需解压目录
+- 安装程序：可选安装目录、桌面 / 开始菜单快捷方式、开机自启、卸载项（「应用和功能」里可卸载）、防火墙规则
+- 静默安装：setup-x64.exe --silent；静默卸载：setup-x64.exe --uninstall
+- 应用图标：assets/app.ico（16/24/32/48/64/128/256 共 7 种尺寸），窗口 / 托盘 / 快捷方式 / 安装程序统一
+- SHA256SUMS.txt 提供全部资产校验值

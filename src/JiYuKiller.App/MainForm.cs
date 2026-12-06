@@ -1,4 +1,4 @@
-﻿using JiYuKiller.Core;
+using JiYuKiller.Core;
 using JiYuKiller.Core.Crypto;
 using JiYuKiller.Core.Defense;
 using JiYuKiller.Core.JiYu;
@@ -31,8 +31,22 @@ public partial class MainForm : Form
         return null;
     }
 
+    /// <summary>从嵌入资源加载应用图标（dotnet 主机启动时进程图标是 dotnet.exe，必须显式设置）。</summary>
+    public static Icon? AppIcon()
+    {
+        try
+        {
+            var asm = typeof(MainForm).Assembly;
+            using var s = asm.GetManifestResourceStream("app.ico");
+            if (s != null) return new Icon(s);
+        }
+        catch { }
+        return null;
+    }
+
     public MainForm()
     {
+        Icon = AppIcon();
         Text = AppTitle;
         Width = 1280; Height = 820; MinimumSize = new Size(1100, 680);
         StartPosition = FormStartPosition.CenterScreen;

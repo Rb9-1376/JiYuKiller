@@ -105,8 +105,30 @@ JiYuKiller 就是把这套协议**完整逆向并重新实现**，把"被控制"
 
 ## 4. 快速开始
 
+### 下载方式（Release 资产，四个单文件 exe）
+
+| 文件 | 形态 | 适用系统 | 说明 |
+|---|---|---|---|
+| `JiYuKiller-3.0.0-beta.1-setup-x64.exe` | **安装程序（推荐）** | 64 位 Windows | 双击 → 选目录 → 创建快捷方式 → 写入卸载项，可从「应用和功能」卸载 |
+| `JiYuKiller-3.0.0-beta.1-setup-x86.exe` | 安装程序 | 32 位 Windows | 同上，装到 `Program Files (x86)` |
+| `JiYuKiller-3.0.0-beta.1-portable-x64.exe` | **单文件免安装** | 64 位 Windows | 双击即用，首次运行自解压到 `%LOCALAPPDATA%\JiYuKiller`，不写注册表 |
+| `JiYuKiller-3.0.0-beta.1-portable-x86.exe` | 单文件免安装 | 32 位 Windows | 同上 |
+
+四个 exe 都是**单文件**：主程序 + Agent + 命令行 Host 全部内嵌在一个 exe 里（约 2 MB），不需要解压目录。
+
+<p align="center"><img src="docs/img/icon.png" width="96" alt="JiYuKiller"></p>
+
+安装程序静默安装（批量部署用）：
+
+```powershell
+JiYuKiller-3.0.0-beta.1-setup-x64.exe --silent        # 默认装到 Program Files\JiYuKiller
+JiYuKiller-3.0.0-beta.1-setup-x64.exe --uninstall     # 静默卸载
+```
+
+> x86 版只是引导器本身按 32 位编译（用于 32 位系统启动）。真正的 .NET 程序是 AnyCPU，由系统按位数自动选择 x64/x86 运行时。
+
 ### 环境要求
-- Windows 10 / 11（x64）
+- Windows 10 / 11（x64 / x86 均可，按系统位数选包）
 - **.NET 10 Desktop Runtime**（框架依赖发布，目标机必须安装）
   ```powershell
   winget install Microsoft.DotNet.DesktopRuntime.10
@@ -114,10 +136,18 @@ JiYuKiller 就是把这套协议**完整逆向并重新实现**，把"被控制"
 - 需要**以管理员身份运行**（原始套接字伪造源 IP、绑定 4705/67/69 等端口、杀受保护进程、写 HKLM）
 
 ### 运行
+
 ```
-release\JiYuKiller.App\JiYuKiller.App.exe   ← 右键 → 以管理员身份运行
-release\JiYuKiller.Agent\agent.exe          ← 被控端（可选）
-release\JiYuKiller.Host\JiYuKiller.Host.exe ← 命令行（可选）
+安装版：双击快捷方式「JiYuKiller」        ← 首次会请求管理员权限
+免安装版：双击 JiYuKiller-...-portable-x64.exe
+```
+
+源码目录下的产物（开发调试用）：
+
+```
+release\JiYuKiller.App\JiYuKiller.App.exe    ← 主程序（需管理员）
+release\JiYuKiller.Agent\agent.exe           ← 被控端（可选）
+release\JiYuKiller.Host\JiYuKiller.Host.exe  ← 命令行（可选）
 ```
 
 启动顺序：**免责声明** → 勾选同意 → 主界面（自动执行窗口化守护 + 状态栏上线）→ 托盘常驻。

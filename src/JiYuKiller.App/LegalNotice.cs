@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Text;
 using Microsoft.Win32;
 
@@ -25,7 +25,7 @@ internal sealed class LegalNotice : Form
         MinimumSize = new Size(700, 560);
         BackColor = Color.White;
         Font = new Font("Microsoft YaHei UI", 9.5F);
-        Icon = SystemIcons.Shield;
+        Icon = MainForm.AppIcon() ?? SystemIcons.Shield;
 
         var title = new Label
         {

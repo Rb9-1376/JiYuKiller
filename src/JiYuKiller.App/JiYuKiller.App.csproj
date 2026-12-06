@@ -6,7 +6,17 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <Product>JiYuKiller 机房工具箱</Product>
+    <AssemblyTitle>JiYuKiller 机房工具箱</AssemblyTitle>
+    <Company>Rb9-1376</Company>
+    <Copyright>© 2026 Rb9-1376. All rights reserved.</Copyright>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 图标也作为资源嵌入，供窗体 / 托盘显式加载（用 dotnet 主机启动时进程图标是 dotnet.exe） -->
+    <EmbeddedResource Include="..\..\assets\app.ico" LogicalName="app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\JiYuKiller.Core\JiYuKiller.Core.csproj" />

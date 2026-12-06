@@ -111,7 +111,7 @@ public partial class MainForm
 
         _tray = new NotifyIcon
         {
-            Icon = SystemIcons.Shield,
+            Icon = MainForm.AppIcon() ?? SystemIcons.Shield,
             Text = "JiYuKiller 机房工具箱 —— " + AuthorName,
             Visible = true,
             ContextMenuStrip = menu,

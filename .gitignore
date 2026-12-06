@@ -46,3 +46,11 @@ desktop.ini
 appsettings.local.json
 servers.local.json
 *.secret
+# 构建产物（Release 二进制不进仓库，随 GitHub Release 附件发布）
+release/v3.0.0-beta.1/*.exe
+release/v3.0.0-beta.1/SHA256SUMS.txt
+_*.png.ok
+_*.png.status.png
+*.png.err
+tools/make-icon.exe
+tools/showexeicon.exe
