@@ -12,7 +12,7 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 foreach ($p in @('JiYuKiller.App', 'JiYuKiller.Agent', 'JiYuKiller.Host')) {
     $src = Join-Path $root "release\$p"
-    if (-not (Test-Path $src)) { Write-Warning "缺少 $src，先跑 publish 任务"; continue }
+    if (-not (Test-Path $src)) { Write-Warning "missing $src - run publish task first"; continue }
     Copy-Item $src (Join-Path $tmp $p) -Recurse -Force
 }
 
@@ -28,4 +28,4 @@ $zip = Join-Path $root "release\JiYuKiller-$ver-win-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $tmp '*') -DestinationPath $zip -CompressionLevel Optimal
 $size = [math]::Round((Get-Item $zip).Length / 1MB, 2)
-Write-Host "[OK] 已生成 $zip ($size MB)"
+Write-Host "[OK] packaged: $zip ($size MB)"
