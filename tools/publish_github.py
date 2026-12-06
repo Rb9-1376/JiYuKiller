@@ -114,21 +114,42 @@ def release():
         print(f"[OK] Release 已创建（pre-release）：{d.get('html_url')}")
 
     rid = d["id"]
-    assets = ROOT / "release" / f"JiYuKiller-3.0.0-beta.1-win-x64.zip"
-    if not assets.exists():
-        print(f"[!] 找不到发布包 {assets}")
+    rel_dir = ROOT / "release" / "v3.0.0-beta.1"
+    assets = sorted(rel_dir.glob("*.exe")) + [rel_dir / "SHA256SUMS.txt"]
+    assets = [a for a in assets if a.exists()]
+    if not assets:
+        print(f"[!] 找不到发布包（release/v3.0.0-beta.1/*.exe）")
         return
+
+    _c, cur = call("GET", f"{API}/repos/{OWNER}/{REPO}/releases/{rid}/assets")
+    existing = {a.get("name") for a in (cur if isinstance(cur, list) else [])}
+
+    for a in assets:
+        if a.name in existing:
+            print(f"[=] 附件已存在，跳过：{a.name}")
+            continue
+        url = f"https://uploads.github.com/repos/{OWNER}/{REPO}/releases/{rid}/assets?name={a.name}"
+        ctype = "application/octet-stream" if a.suffix == ".exe" else "text/plain"
+        code, up = call("POST", url, raw=a.read_bytes(), ctype=ctype)
+        if code in (200, 201):
+            print(f"[OK] 上传：{up.get('name')} ({up.get('size'):,} B) -> {up.get('browser_download_url')}")
+        else:
+            print(f"[FAIL] 上传失败 {code}: {a.name} {up}")
+
+
+def prune_assets():
+    """删除 Release 上旧的打包 zip 附件（改用四个单文件 exe 后不再需要）。"""
+    tag = "v3.0.0-beta.1"
+    code, d = call("GET", f"{API}/repos/{OWNER}/{REPO}/releases/tags/{tag}")
+    if code != 200:
+        print(f"[FAIL] 取 release 失败 {code}: {d}")
+        return
+    rid = d["id"]
     _c, cur = call("GET", f"{API}/repos/{OWNER}/{REPO}/releases/{rid}/assets")
     for a in (cur if isinstance(cur, list) else []):
-        if a.get("name") == assets.name:
-            print(f"[=] 附件已存在，跳过上传：{a.get('browser_download_url')}")
-            return
-    url = f"https://uploads.github.com/repos/{OWNER}/{REPO}/releases/{rid}/assets?name={assets.name}"
-    code, up = call("POST", url, raw=assets.read_bytes(), ctype="application/zip")
-    if code in (200, 201):
-        print(f"[OK] 附件已上传：{up.get('browser_download_url')} ({up.get('size')} B)")
-    else:
-        print(f"[FAIL] 附件上传失败 {code}: {up}")
+        if a.get("name", "").endswith(".zip"):
+            c2, r = call("DELETE", f"{API}/repos/{OWNER}/{REPO}/releases/assets/{a['id']}")
+            print(f"[{'OK' if c2 in (204, 200) else 'FAIL'}] 删除旧附件 {a['name']} {r if c2 not in (204, 200) else ''}")
 
 
 def status():
@@ -146,4 +167,4 @@ def status():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
-    {"create-repo": create_repo, "release": release, "status": status}.get(cmd, status)()
+    {"create-repo": create_repo, "release": release, "prune": prune_assets, "status": status}.get(cmd, status)()
