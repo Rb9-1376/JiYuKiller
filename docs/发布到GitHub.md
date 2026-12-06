@@ -151,3 +151,34 @@ VSCode 里的等价操作：源代码管理面板 → 填消息 → 勾 **√ Co
 - `installers/` 传奇历史版本安装盘（160 MB）
 - `_analysis/work-re/` 反编译中间产物（含 20 MB 的 dump）
 - 各种 `_snap_*.png` `_smoke*.txt` 临时调试文件
+
+---
+
+## ✅ 已发布结果（2026-12-06 自动完成）
+
+| 项 | 地址 |
+|---|---|
+| 仓库 | https://github.com/Rb9-1376/JiYuKiller （Public，默认分支 `main`） |
+| Release（Pre-release） | https://github.com/Rb9-1376/JiYuKiller/releases/tag/v3.0.0-beta.1 |
+| 附件下载 | `JiYuKiller-3.0.0-beta.1-win-x64.zip`（2,365,802 B） |
+| Topics | jyukiller / mythware / jiyu / classroom-management / lan-toolkit / winforms / dotnet / reverse-engineering / security-research / ctf |
+
+后续更新（改代码后重新发布）：
+
+```powershell
+cd D:\MyGitProjects\JiYuKiller
+# 1) 改版本号（src\Directory.Build.props 的 <Version>）
+# 2) 构建 + 打包
+powershell -File tools\package-release.ps1
+# 3) 提交
+git add -A; git commit -m "feat: xxx"
+git tag -a v3.0.0-beta.2 -m "v3.0.0-beta.2"
+# 4) 推送（token 从凭据管理器导出，见下）
+$tok = (powershell -Command "[CredUtil]::Tok('git:https://github.com')")   # 或用 PAT
+git -c http.extraheader="Authorization: Basic $b64" push origin main --tags
+# 5) 建 Release + 传附件（脚本内 tag 需同步改）
+python tools\publish_github.py release
+```
+
+> 本机 schannel 被沙箱限制（`SEC_E_NO_CREDENTIALS`），PowerShell/curl 直连 api.github.com 会失败；
+> **必须用 `python`（OpenSSL）或 `git`（OpenSSL）访问 GitHub**，本目录的 `tools\publish_github.py` 已按此实现。
