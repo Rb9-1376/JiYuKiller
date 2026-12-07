@@ -54,3 +54,4 @@ _*.png.status.png
 *.png.err
 tools/make-icon.exe
 tools/showexeicon.exe
+tools/__pycache__/
