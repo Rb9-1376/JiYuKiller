@@ -161,6 +161,25 @@ ExitSMode-AndRun.bat -Rollback      :: 恢复 S 模式
 
 > 精简版系统常常没有 .NET 10 Desktop Runtime，退出 S 模式后仍需先装运行库（离线机房请把 `windowsdesktop-runtime-10.0.x-win-x64.exe` 一起拷过去）。
 
+### ⚡ 机房有还原卡 / 一重启就回滚？用免 exe・免重启的即时版
+
+改策略 + 重启在机房往往白干（还原卡一回滚就没了）。`tools\s-mode\JiYuKiller-Live.ps1` 是**纯 PowerShell** 的即时版：不落地 exe、不改系统、不重启，双击就跑。
+
+```bat
+JiYuKiller-Live.bat                          :: 双击即用（自动提权，5 页签图形界面）
+JiYuKiller-Live.bat -Action env              :: 只体检，不改任何东西
+JiYuKiller-Live.bat -Action defense -DryRun  :: 预演本机防御（杀进程/清自启动/窗口化）
+JiYuKiller-Live.bat -Action pwd              :: 机房小助手临时密码 + 极域口令
+JiYuKiller-Live.bat -Action scan             :: 扫局域网，列出在线机器
+JiYuKiller-Live.bat -Action shutdown -TeacherIp 192.168.1.10 -Targets 192.168.1.101-160
+```
+
+- 覆盖：本机防御（杀极域/助手/传奇/联想 + 清自启动 + 全屏窗口化 + hosts）、密码（五种临时密码 / 卸载 / Knock）、扫描、极域指令（关机/重启/消息/远程运行/黑屏）、图形界面 5 页签
+- **S 模式的机器什么都不用装**：在你自己那台普通电脑上跑 `scan` + `shutdown`，一次操作整个机房（详见文档第 4 节）
+- S 模式会把 PowerShell 压到 `ConstrainedLanguage` 时，脚本会主动识别并如实提示，只保留 `env/defense/pwd`
+- 自动化测试 **103 项全绿**：`powershell -ExecutionPolicy Bypass -File tools\s-mode\Test-JiYuKiller-Live.ps1`
+- 原理、三种部署方式、参数表、已知边界见 **[docs/S模式即时可用-无重启方案.md](docs/S模式即时可用-无重启方案.md)**
+
 源码目录下的产物（开发调试用）：
 
 ```
