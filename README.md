@@ -142,6 +142,25 @@ JiYuKiller-3.0.0-beta.1-setup-x64.exe --uninstall     # 静默卸载
 免安装版：双击 JiYuKiller-...-portable-x64.exe
 ```
 
+### ⚠ 如果你的机房电脑开着「S 模式」
+
+S 模式（Pro in S mode）是 CI/WDAC 策略，只允许 Microsoft Store 的应用执行——**安装包、agent、Host、甚至 .NET 运行时安装包全都会被内核拦下**（提示"此应用无法在你的电脑上运行"），而官方退出通道依赖 Microsoft Store，精简版/老版本系统上经常彻底走不通。
+
+`tools\s-mode\` 提供了替代方案：用系统自带 PowerShell 改策略 → 重启 → 自动装软件并启动。
+
+```bat
+ExitSMode-AndRun.bat -DryRun        :: 先体检（只读，不改任何东西）
+ExitSMode-AndRun.bat                :: 解除 S 模式（自动提权，改完询问是否重启）
+ExitSMode-AndRun.bat -PostReboot    :: 重启后：验证 + 装软件 + 启动
+ExitSMode-AndRun.bat -Rollback      :: 恢复 S 模式
+```
+
+- 全部改动可逆：策略文件只改名（`*.jykbak`）不删除，改动前自动备份到 `%ProgramData%\JiYuKiller\sbackup\`
+- 自动化测试 50 项全绿：`powershell -ExecutionPolicy Bypass -File tools\s-mode\Test-ExitSMode.ps1`
+- 原理、机房批量做法、还原卡注意事项、常见报错见 **[docs/S模式退出与强制运行.md](docs/S模式退出与强制运行.md)**
+
+> 精简版系统常常没有 .NET 10 Desktop Runtime，退出 S 模式后仍需先装运行库（离线机房请把 `windowsdesktop-runtime-10.0.x-win-x64.exe` 一起拷过去）。
+
 源码目录下的产物（开发调试用）：
 
 ```
