@@ -115,21 +115,31 @@ def release():
 
     rid = d["id"]
     rel_dir = ROOT / "release" / "v3.0.0-beta.1"
-    assets = sorted(rel_dir.glob("*.exe")) + [rel_dir / "SHA256SUMS.txt"]
+    assets = sorted(rel_dir.glob("*.exe")) + sorted(rel_dir.glob("*.zip")) + sorted(rel_dir.glob("*.ps1")) + sorted(rel_dir.glob("*.bat"))
+    assets.append(rel_dir / "SHA256SUMS.txt")
     assets = [a for a in assets if a.exists()]
     if not assets:
         print(f"[!] 找不到发布包（release/v3.0.0-beta.1/*.exe）")
         return
 
     _c, cur = call("GET", f"{API}/repos/{OWNER}/{REPO}/releases/{rid}/assets")
-    existing = {a.get("name") for a in (cur if isinstance(cur, list) else [])}
+    cur_list = cur if isinstance(cur, list) else []
+    existing = {a.get("name"): a for a in cur_list}
+
+    CT = {".exe": "application/octet-stream", ".zip": "application/zip",
+          ".ps1": "text/plain; charset=utf-8", ".bat": "text/plain; charset=utf-8"}
 
     for a in assets:
+        # 校验和文件内容每次都会变：先删旧再传，避免"已存在跳过"
+        if a.name == "SHA256SUMS.txt" and a.name in existing:
+            call("DELETE", f"{API}/repos/{OWNER}/{REPO}/releases/assets/{existing[a.name]['id']}")
+            print("[=] 已移除旧的 SHA256SUMS.txt，准备重传")
+            existing.pop(a.name, None)
         if a.name in existing:
             print(f"[=] 附件已存在，跳过：{a.name}")
             continue
         url = f"https://uploads.github.com/repos/{OWNER}/{REPO}/releases/{rid}/assets?name={a.name}"
-        ctype = "application/octet-stream" if a.suffix == ".exe" else "text/plain"
+        ctype = CT.get(a.suffix.lower(), "text/plain")
         code, up = call("POST", url, raw=a.read_bytes(), ctype=ctype)
         if code in (200, 201):
             print(f"[OK] 上传：{up.get('name')} ({up.get('size'):,} B) -> {up.get('browser_download_url')}")

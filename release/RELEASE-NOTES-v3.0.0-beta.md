@@ -1,4 +1,4 @@
-﻿# JiYuKiller v3.0.0-beta.1 · 测试版发布说明
+# JiYuKiller v3.0.0-beta.1 · 测试版发布说明
 
 > **这是测试版（Beta / Pre-release）**，功能与界面仍可能变动，请在自己的授权环境中验证后再用于生产。
 
@@ -98,3 +98,27 @@
 - 静默安装：setup-x64.exe --silent；静默卸载：setup-x64.exe --uninstall
 - 应用图标：assets/app.ico（16/24/32/48/64/128/256 共 7 种尺寸），窗口 / 托盘 / 快捷方式 / 安装程序统一
 - SHA256SUMS.txt 提供全部资产校验值
+
+## 附加资产：S 模式 / 还原卡机房 · 免 exe・免重启脚本套件
+
+主程序在 S 模式或装有还原卡的机房电脑上根本跑不起来（S 模式只放行商店 appx；还原卡重启回滚）。
+这套**纯 PowerShell**脚本不落地 exe、不改系统策略、不重启，双击即可使用：
+
+| 文件 | 大小 | 说明 |
+|---|---|---|
+| JiYuKiller-Live.bat | 911 B | 双击即用，自动提权并打开 5 页签图形界面 |
+| JiYuKiller-Live.ps1 | 60 KB | 全部功能本体：本机防御 / 密码 / 扫描 / 极域指令 |
+| JiYuKiller-SMode-Live-v1.0.0.zip | 47 KB | 整包（脚本 + 自检 + 文档 + LICENSE），拷 U 盘即可 |
+| Test-JiYuKiller-Live.ps1 | 17 KB | 自检脚本，103 项断言全绿，可自行验证 |
+
+`at
+JiYuKiller-Live.bat -Action env                :: 只体检
+JiYuKiller-Live.bat -Action defense -DryRun    :: 预演本机防御
+JiYuKiller-Live.bat -Action pwd                :: 临时密码 + 极域口令
+JiYuKiller-Live.bat -Action scan               :: 扫局域网
+JiYuKiller-Live.bat -Action shutdown -TeacherIp 192.168.1.10 -Targets 192.168.1.101-160
+`
+
+> 机房那几十台机器**什么都不用装**：在你自己那台普通电脑上跑 scan + shutdown，一次操作全班。
+> 若 PowerShell 被压到 ConstrainedLanguage，脚本会主动识别并提示，只保留 env/defense/pwd。
+> 细节见仓库 docs/S模式即时可用-无重启方案.md。
