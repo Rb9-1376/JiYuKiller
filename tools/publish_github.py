@@ -89,13 +89,16 @@ def create_repo():
 
 
 def release():
-    notes = ROOT / "release" / "RELEASE-NOTES-v3.0.0-beta.md"
-    body = notes.read_text(encoding="utf-8") if notes.exists() else "JiYuKiller v3.0.0-beta.1 测试版"
-    tag = "v3.0.0-beta.1"
+    ver = os.environ.get("JYK_VERSION", "3.2.0").strip()
+    tag = f"v{ver}"
+    notes = ROOT / "release" / f"RELEASE-NOTES-{tag}.md"
+    if not notes.exists():
+        notes = ROOT / "release" / "RELEASE-NOTES-v3.2.0.md"
+    body = notes.read_text(encoding="utf-8") if notes.exists() else f"JiYuKiller {tag} 测试版"
     payload = {
         "tag_name": tag,
         "target_commitish": "main",
-        "name": "JiYuKiller v3.0.0-beta.1 —— 测试版（Beta）",
+        "name": f"JiYuKiller {tag} —— 测试版（Beta）",
         "body": body,
         "draft": False,
         "prerelease": True,
@@ -114,12 +117,13 @@ def release():
         print(f"[OK] Release 已创建（pre-release）：{d.get('html_url')}")
 
     rid = d["id"]
-    rel_dir = ROOT / "release" / "v3.0.0-beta.1"
+    rel_dir = ROOT / "release" / tag
     assets = sorted(rel_dir.glob("*.exe")) + sorted(rel_dir.glob("*.zip")) + sorted(rel_dir.glob("*.ps1")) + sorted(rel_dir.glob("*.bat"))
     assets.append(rel_dir / "SHA256SUMS.txt")
+    assets.append(rel_dir / f"RELEASE-NOTES-{tag}.md")
     assets = [a for a in assets if a.exists()]
     if not assets:
-        print(f"[!] 找不到发布包（release/v3.0.0-beta.1/*.exe）")
+        print(f"[!] 找不到发布包（release/{tag}/*.exe）")
         return
 
     _c, cur = call("GET", f"{API}/repos/{OWNER}/{REPO}/releases/{rid}/assets")
