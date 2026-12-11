@@ -7,6 +7,14 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
+        // 容器式窗口化作自测：JiYuKiller.App.exe --prove-windowize
+        if (args.Any(a => string.Equals(a, "--prove-windowize", StringComparison.OrdinalIgnoreCase)))
+        {
+            int code = WindowizeProof.Run();
+            Environment.ExitCode = code;
+            return;
+        }
+
         // 屏幕控制可行性自测：JiYuKiller.App.exe --prove-screen <输出目录>
         for (int i = 0; i < args.Length - 1; i++)
         {

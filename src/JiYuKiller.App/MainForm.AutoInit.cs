@@ -1,4 +1,4 @@
-using JiYuKiller.Core.Defense;
+﻿using JiYuKiller.Core.Defense;
 using JiYuKiller.Core.Protocol;
 
 namespace JiYuKiller.App;
@@ -30,7 +30,7 @@ public partial class MainForm
     };
 
     private readonly System.Windows.Forms.Timer _statusTimer = new() { Interval = 2000 };
-    private readonly System.Windows.Forms.Timer _guardTimer = new() { Interval = 1500 };
+    private readonly System.Windows.Forms.Timer _guardTimer = new() { Interval = 500 };
 
     private bool _autoWindowize = true;
     private int _autoWindowizedCount;
@@ -204,7 +204,7 @@ public partial class MainForm
         Log(_autoWindowize ? "全屏窗口化守护：已开启" : "全屏窗口化守护：已关闭");
     }
 
-    /// <summary>扫一遍全屏广播/黑屏窗口并窗口化，返回本次处理的窗口数。</summary>
+    /// <summary>扫一遍全屏广播/黑屏窗口并包裹窗口化，返回本次新包裹数；顺带做输入钩子自愈。</summary>
     private int GuardSweep(bool silent)
     {
         if (!_autoWindowize) return 0;
@@ -213,8 +213,10 @@ public partial class MainForm
         if (n > 0)
         {
             _autoWindowizedCount += n;
-            Log($"窗口化守护：本次还原 {n} 个全屏窗口（累计 {_autoWindowizedCount}）");
+            Log($"窗口化守护：新包裹 {n} 个全屏窗口（累计 {_autoWindowizedCount}，当前在管 {BroadcastWindow.SavedCount}）");
         }
+        // 输入劫持自愈：每轮卸载重装，保持自己始终在钩子链头（可窗口化安静 的做法）
+        try { if (InputHijack.Enabled) InputHijack.Reinstall(); } catch { }
         return n;
     }
 

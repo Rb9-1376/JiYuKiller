@@ -49,9 +49,9 @@ public partial class MainForm
         f2.Controls.Add(B("全部窗口化", () =>
         {
             var n = BroadcastWindow.WindowizeAll();
-            Log($"已窗口化 {n} 个广播/锁屏窗口");
+            Log($"本次新包裹 {n} 个广播/锁屏窗口（当前共 {BroadcastWindow.SavedCount} 个）");
             RefreshJypWindows();
-            _jypWinTip.Text = $"已窗口化 {n} 个窗口（保存 {BroadcastWindow.SavedCount} 个原始样式）";
+            _jypWinTip.Text = $"本次新包裹 {n} 个窗口（当前共 {BroadcastWindow.SavedCount} 个）";
         }));
         f2.Controls.Add(B("还原窗口样式", () =>
         {
@@ -161,7 +161,9 @@ public partial class MainForm
         _jypHijack.CheckedChanged += (s, e) =>
         {
             if (_jypHijack.Checked)
-                Log(InputHijack.Start() ? "输入劫持已开启（键盘鼠标底层事件被拦截）" : "输入劫持开启失败（需要管理员权限/消息循环）");
+                Log(InputHijack.Start(InputHijack.Mode.Block)
+                    ? "输入劫持已开启（键盘鼠标底层事件被吞掉；每 500ms 自愈重挂）"
+                    : "输入劫持开启失败（需要管理员权限/消息循环）");
             else { InputHijack.Stop(); Log("输入劫持已关闭"); }
         };
         return page;
