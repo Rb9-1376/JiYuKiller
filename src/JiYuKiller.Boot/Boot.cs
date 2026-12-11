@@ -17,7 +17,7 @@ namespace JiYuKiller.Boot
     internal static class B
     {
         public const string AppName = "JiYuKiller 机房工具箱";
-        public const string Version = "3.0.0-beta.1";
+        public const string Version = "3.2.0";
         public const string PayloadRes = "payload.zip";
         public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\JiYuKiller";
 

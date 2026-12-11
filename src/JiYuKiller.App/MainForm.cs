@@ -18,7 +18,7 @@ public partial class MainForm : Form
     private static readonly Color NavSelected = Color.FromArgb(0, 120, 212);
     private static readonly Color NavNormal = Color.FromArgb(246, 249, 252);
 
-    public const string AppTitle = "JiYuKiller 机房工具箱 v3.0 测试版 —— 反极域 · 密码 · 扫描 · 远控";
+    public const string AppTitle = "JiYuKiller 机房工具箱 v3.2 —— 反极域 · 密码 · 扫描 · 远控";
     public const string AuthorName = "Rb9-1376";
 
     /// <summary>命令行参数（--tab N / --snapshot path），用于界面自检与调试。</summary>
@@ -582,7 +582,7 @@ public partial class MainForm : Form
         tb.Text =
             $"""
             JiYuKiller 机房工具箱
-            版本：3.0.0-beta.1（测试版 / Beta）
+            版本：3.2.0（测试版 / Beta）
             作者：{AuthorName}
 
             ⚠ 授权使用声明（必读）

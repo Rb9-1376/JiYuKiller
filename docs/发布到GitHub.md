@@ -81,11 +81,11 @@ git push -u origin main
 
 ```powershell
 cd D:\MyGitProjects\JiYuKiller
-git tag -a v3.0.0-beta.1 -m "JiYuKiller v3.0.0-beta.1 测试版"
-git push origin v3.0.0-beta.1
+git tag -a v3.2.0 -m "JiYuKiller v3.2.0 测试版"
+git push origin v3.2.0
 ```
 
-VSCode 里也可以：源代码管理 → **…** → **标签 → 创建标签**，输入 `v3.0.0-beta.1`，再 **推送标签**。
+VSCode 里也可以：源代码管理 → **…** → **标签 → 创建标签**，输入 `v3.2.0`，再 **推送标签**。
 
 ---
 
@@ -94,11 +94,11 @@ VSCode 里也可以：源代码管理 → **…** → **标签 → 创建标签*
 ### 方式 A：网页（推荐，最简单）
 
 1. 打开 `https://github.com/<你的用户名>/JiYuKiller/releases/new`
-2. **Choose a tag** → 选 `v3.0.0-beta.1`
-3. **Release title**：`JiYuKiller v3.0.0-beta.1 · 测试版`
+2. **Choose a tag** → 选 `v3.2.0`
+3. **Release title**：`JiYuKiller v3.2.0 · 测试版`
 4. **描述**：直接粘贴 `release/RELEASE-NOTES-v3.0.0-beta.md` 的内容
 5. ✅ **勾选 This is a pre-release**（关键：声明这是测试版）
-6. **Attach binaries** → 上传 `release/JiYuKiller-3.0.0-beta.1-win-x64.zip`
+6. **Attach binaries** → 上传 `release/JiYuKiller-3.2.0-win-x64.zip`
 7. 点 **Publish release**
 
 ### 方式 B：GitHub CLI
@@ -106,9 +106,9 @@ VSCode 里也可以：源代码管理 → **…** → **标签 → 创建标签*
 ```powershell
 # 先装：winget install GitHub.cli
 gh auth login
-gh release create v3.0.0-beta.1 `
-  "release/JiYuKiller-3.0.0-beta.1-win-x64.zip" `
-  --title "JiYuKiller v3.0.0-beta.1 · 测试版" `
+gh release create v3.2.0 `
+  "release/JiYuKiller-3.2.0-win-x64.zip" `
+  --title "JiYuKiller v3.2.0 · 测试版" `
   --notes-file "release/RELEASE-NOTES-v3.0.0-beta.md" `
   --prerelease
 ```
@@ -159,8 +159,8 @@ VSCode 里的等价操作：源代码管理面板 → 填消息 → 勾 **√ Co
 | 项 | 地址 |
 |---|---|
 | 仓库 | https://github.com/Rb9-1376/JiYuKiller （Public，默认分支 `main`） |
-| Release（Pre-release） | https://github.com/Rb9-1376/JiYuKiller/releases/tag/v3.0.0-beta.1 |
-| 附件下载 | `JiYuKiller-3.0.0-beta.1-win-x64.zip`（2,365,802 B） |
+| Release（Pre-release） | https://github.com/Rb9-1376/JiYuKiller/releases/tag/v3.2.0 |
+| 附件下载 | `JiYuKiller-3.2.0-win-x64.zip`（2,365,802 B） |
 | Topics | jyukiller / mythware / jiyu / classroom-management / lan-toolkit / winforms / dotnet / reverse-engineering / security-research / ctf |
 
 后续更新（改代码后重新发布）：

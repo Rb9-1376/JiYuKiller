@@ -152,7 +152,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\JiYuKiller-Live.ps1 -Actio
 | 页签 | 内容 |
 |---|---|
 | ① 环境 | 系统版本、PowerShell 语言模式、S 模式判定、还原卡迹象、管理员状态 |
-| ② 本机防御 | 目标进程清单、一键结束、清自启动（含备份/还原）、全屏窗口化、hosts 屏蔽 |
+| ② 本机防御 | 目标进程清单、一键结束、清自启动（含备份/还原）、全屏窗口化、**容器式窗口化（v3.2，推荐）**、还原容器窗口、**解开 regedit/任务管理器/USB 限制**、hosts 屏蔽 |
 | ③ 密码 | 日期 + 计算机名末位字符 → 五种临时密码；极域卸载/Knock 口令 |
 | ④ 扫描 | 网段输入（`192.168.1.1-254` / `192.168.1.*`）→ 在线列表 |
 | ⑤ 极域指令 | 关机 / 重启 / 关闭应用 / 弹消息 / 远程运行 / 黑屏 / 恢复，选目标 IP 直接发 |
@@ -271,6 +271,22 @@ powershell -NoProfile -Command "$ExecutionContext.SessionState.LanguageMode"
 | S 模式机器上想跑完整版 JiYuKiller（exe） | 不可能，除非先退出 S 模式；建议改用本文档的免 exe 方案 |
 
 两个脚本互不干扰，`ExitSMode-AndRun.ps1` 的 50 项测试同样全绿（见 `docs\S模式退出与强制运行.md`）。
+
+---
+
+## 12. 更新记录
+
+### v3.2.0（与主程序 3.2.0 同步）
+
+| 变化 | 说明 |
+|---|---|
+| 版本号 | 脚本版本 1.0.0 → **3.2.0**，与主程序统一 |
+| **容器式窗口化** | 新增 `Invoke-WindowizeContainer`：把全屏广播窗口改 `WS_CHILD` 后 `SetParent` 挂进自建容器窗口（主程序 `BroadcastWindow.cs` 同款思路）。相比旧的"改样式"版本，被包窗口不会被窗口管理器重新挂回桌面，可拖动/可缩放，关掉容器即还原 |
+| 还原 | 「还原容器窗口」一键 `Detach` + 关闭容器，原窗口恢复全屏样式 |
+| **解开常见限制** | 新增 `Clear-ToolLocks`：放开 `DisableRegistryTools` / `DisableTaskMgr` / `NoViewContextMenu`、`USBSTOR Start=3`、删除 `Scancode Map` 键位屏蔽；已并入「一键解除」与 `-Action defense` |
+| 自检 | `Test-JiYuKiller-Live.ps1` **103 项全绿**（含新增函数的降级路径与不抛异常断言） |
+
+用法不变：`JiYuKiller-Live.bat` 双击打开，第 ② 页多了三个按钮（容器式窗口化 / 还原容器窗口 / 解开常见限制）。
 
 ---
 

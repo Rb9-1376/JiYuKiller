@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "3.0.0-beta.1",
+    [string]$Version = "3.2.0",
     [switch]$SkipPublish,
     [switch]$SkipPayload
 )
@@ -84,7 +84,7 @@ foreach ($v in $variants) {
 }
 
 Write-Host "[4/4] checksums + docs ..."
-foreach ($f in @("RELEASE-NOTES-v3.0.0-beta.md", "..\README.md", "..\LICENSE")) {
+foreach ($f in @("RELEASE-NOTES-v3.2.0.md", "..\README.md", "..\LICENSE")) {
     $p = Join-Path $root ("release\" + $f)
     if (Test-Path $p) { Copy-Item $p $outDir -Force }
 }

@@ -26,7 +26,7 @@
     JiYuKiller-Live.bat -Action defense -DryRun
 
 .NOTES
-    作者：Rb9-1376    版本：1.0.0
+    作者：Rb9-1376    版本：3.2.0
     仅用于你拥有管理权限的机房运维与教学测试环境。
 #>
 [CmdletBinding()]
@@ -52,7 +52,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$script:Version = '1.0.0'
+$script:Version = '3.2.0'
 $script:LogFile = $null
 $script:PInvoke = $false
 $script:Win32 = $null
@@ -285,6 +285,31 @@ public class JykWin32 {
         for (int i = 0; i < hs.Count; i++) { try { arr[i] = System.Diagnostics.Process.GetProcessById((int)PidOf(hs[i])).ProcessName; } catch { arr[i] = "?"; } }
         return arr;
     }
+    [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr h, IntPtr parent);
+    [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);
+    public const int WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000;
+
+    // 容器式窗口化（与主程序 BroadcastWindow 同一套做法）：
+    // 原窗口改 WS_CHILD 并挂进我们自己建的容器窗口，不再由窗口管理器当顶层窗口管理。
+    public static bool AttachTo(IntPtr view, IntPtr container, int w, int ht) {
+        int style = GetWindowLong(view, GWL_STYLE);
+        style = (style & ~WS_POPUP) | WS_CHILD | WS_VISIBLE;
+        SetWindowLong(view, GWL_STYLE, style);
+        SetParent(view, container);
+        MoveWindow(view, 0, 0, w, ht, true);
+        SetWindowPos(view, IntPtr.Zero, 0, 0, w, ht, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        return GetParent(view) == container;
+    }
+
+    public static void Detach(IntPtr view, int w, int ht) {
+        SetParent(view, IntPtr.Zero);
+        int style = GetWindowLong(view, GWL_STYLE);
+        style = (style & ~WS_CHILD) | WS_POPUP | WS_VISIBLE;
+        SetWindowLong(view, GWL_STYLE, style);
+        SetWindowPos(view, IntPtr.Zero, 80, 80, w, ht, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    }
+
     public static int Windowize(IntPtr h) {
         int style = GetWindowLong(h, GWL_STYLE);
         int ex = GetWindowLong(h, GWL_EXSTYLE);
@@ -505,6 +530,114 @@ function Invoke-WindowizeAll {
     return $hs.Count
 }
 
+# ── v3.2：容器式窗口化（主程序 BroadcastWindow 同款思路，效果更稳） ──
+$script:Wrapped = @{}
+
+function Invoke-WindowizeContainer {
+    <# 把全屏广播窗口挂进自建容器窗口：可拖动、可缩放，教师端仍认为在广播 #>
+    param([switch]$Restore)
+
+    if (-not (Initialize-PInvoke)) { return 0 }
+
+    if ($Restore) {
+        $n = 0
+        foreach ($k in @($script:Wrapped.Keys)) {
+            $it = $script:Wrapped[$k]
+            try { [void][JykWin32]::Detach([IntPtr]$k, 960, 600) } catch { }
+            try { $it.Form.Close(); $it.Form.Dispose() } catch { }
+            $script:Wrapped.Remove($k)
+            $n++
+        }
+        Write-Out ("已还原 {0} 个窗口" -f $n) ok
+        return $n
+    }
+
+    if ($DryRun) { Write-Out '[DryRun] 将把全屏窗口挂进容器' ; return 0 }
+
+    try { Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop }
+    catch { Write-Out ('容器式窗口化需要 WinForms（' + $_.Exception.Message + '），改用普通样式修改') warn; return (Invoke-WindowizeAll) }
+
+    $selfPid = $PID
+    $hs = [JykWin32]::FullScreenWindows()
+    $n = 0
+    foreach ($h in $hs) {
+        if ($script:Wrapped.ContainsKey($h)) { continue }
+        try { if ([JykWin32]::PidOf($h) -eq $selfPid) { continue } } catch { }
+        $title = [JykWin32]::TitleOf($h)
+        $f = New-Object System.Windows.Forms.Form
+        $f.Text = ('屏幕广播（已窗口化）— ' + $(if ($title) { $title } else { '极域广播' }))
+        $f.Size = New-Object System.Drawing.Size(960, 600)
+        $f.StartPosition = 'Manual'
+        $f.Left = 80; $f.Top = 80
+        $f.MinimumSize = New-Object System.Drawing.Size(320, 240)
+        [void]$f.Handle
+        $view = $h
+        $f.add_Resize({
+                try {
+                    $c = $this.ClientSize
+                    [void][JykWin32]::MoveWindow($view, 0, 0, $c.Width, $c.Height, $true)
+                } catch { }
+            })
+        $f.add_FormClosing({
+                try { [void][JykWin32]::Detach($view, 960, 600) } catch { }
+            })
+        $ok = $false
+        try { $ok = [JykWin32]::AttachTo($h, $f.Handle, 960, 600) } catch { $ok = $false }
+        if (-not $ok) { try { $f.Dispose() } catch { }; continue }
+        $f.Show()
+        $script:Wrapped[$h] = [pscustomobject]@{ Form = $f; View = $h }
+        $n++
+    }
+    if ($n -eq 0) { Write-Out '当前没有可挂进容器的全屏窗口' }
+    else { Write-Out ("已容器式窗口化 {0} 个窗口（可在「本机防御」页点「还原容器窗口」撤回）" -f $n) ok }
+    return $n
+}
+
+function Clear-ToolLocks {
+    <# v3.2：解开常见「机房锁」——禁用 regedit/taskmgr/cmd、NoViewContextMenu、USB 存储、Win 键等 #>
+    $changed = 0
+    $sets = @(
+        @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\System'; Name = 'DisableRegistryTools'; Value = 0 },
+        @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\System'; Name = 'DisableTaskMgr'; Value = 0 },
+        @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'; Name = 'NoViewContextMenu'; Value = 0 },
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Name = 'DisableRegistryTools'; Value = 0 },
+        @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Name = 'DisableTaskMgr'; Value = 0 }
+    )
+    foreach ($s in $sets) {
+        if (-not (Test-Path -LiteralPath $s.Path)) { continue }
+        try {
+            $cur = (Get-ItemProperty -LiteralPath $s.Path -Name $s.Name -ErrorAction Stop).$($s.Name)
+            if ($cur -ne $s.Value) {
+                if ($DryRun) { Write-Out ('[DryRun] 将把 ' + $s.Path + ' 的 ' + $s.Name + ' 改为 ' + $s.Value) }
+                else { Set-ItemProperty -LiteralPath $s.Path -Name $s.Name -Value $s.Value -Force -ErrorAction Stop; $changed++ }
+            }
+        } catch { }
+    }
+    # USB 存储
+    $usb = 'HKLM:\SYSTEM\CurrentControlSet\Services\USBSTOR'
+    try {
+        if (Test-Path -LiteralPath $usb) {
+            $start = (Get-ItemProperty -LiteralPath $usb -Name Start -ErrorAction Stop).Start
+            if ($start -ne 3) {
+                if ($DryRun) { Write-Out '[DryRun] 将把 USBSTOR 的 Start 改为 3' }
+                else { Set-ItemProperty -LiteralPath $usb -Name Start -Value 3 -Force -ErrorAction Stop; $changed++ }
+            }
+        }
+    } catch { }
+    # 扫描码映射（常见键位屏蔽）
+    foreach ($k in @('HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout')) {
+        try {
+            $v = (Get-ItemProperty -LiteralPath $k -Name 'Scancode Map' -ErrorAction SilentlyContinue).'Scancode Map'
+            if ($null -ne $v) {
+                if ($DryRun) { Write-Out '[DryRun] 将删除 Scancode Map（键位屏蔽）' }
+                else { Remove-ItemProperty -LiteralPath $k -Name 'Scancode Map' -Force -ErrorAction Stop; $changed++ }
+            }
+        } catch { }
+    }
+    if ($changed -gt 0) { Write-Out ("已解开 {0} 处限制" -f $changed) ok }
+    return $changed
+}
+
 function Set-HostsBlock {
     param([switch]$Restore)
     $hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
@@ -552,11 +685,12 @@ function Invoke-DefenseAll {
     else { $targets | Format-Table Name, Id, Kind, Started -AutoSize | Out-String | Write-Host }
     $k = Invoke-KillTargets
     $a = Clear-TargetAutostart
+    $l = Clear-ToolLocks
     $w = 0
     if (-not $NoPInvoke) { $w = Invoke-WindowizeAll }
     Write-Host ''
-    Write-Out ("完成：结束进程 {0} 个、清理自启动 {1} 项、窗口化 {2} 个" -f $k, $a, $w) ok
-    return [pscustomobject]@{ Killed = $k; Autostart = $a; Windows = $w }
+    Write-Out ("完成：结束进程 {0} 个、清理自启动 {1} 项、解开限制 {2} 处、窗口化 {3} 个" -f $k, $a, $l, $w) ok
+    return [pscustomobject]@{ Killed = $k; Autostart = $a; Locks = $l; Windows = $w }
 }
 
 # ══════════════════════════════════════════════════════════════════
@@ -1038,20 +1172,33 @@ function Show-LiveGui {
             [void]$lst.Items.Add($it)
         }
     }
-    $btnKill = New-Btn '一键解除（杀全部 + 清自启动）' {
+    $btnKill = New-Btn '一键解除（杀全部 + 清自启动 + 解限制）' {
         $k = Invoke-KillTargets
         $a = Clear-TargetAutostart
-        [System.Windows.Forms.MessageBox]::Show(("已结束进程 {0} 个，清理自启动 {1} 项" -f $k, $a), '完成')
+        $l = Clear-ToolLocks
+        [System.Windows.Forms.MessageBox]::Show(("已结束进程 {0} 个，清理自启动 {1} 项，解开限制 {2} 处" -f $k, $a, $l), '完成')
         $btnRefresh.PerformClick()
     }
     $btnWin = New-Btn '全屏广播窗口化' {
         $n = Invoke-WindowizeAll
         [System.Windows.Forms.MessageBox]::Show(("已窗口化 {0} 个全屏窗口" -f $n), '完成')
     }
+    $btnWinC = New-Btn '容器式窗口化（推荐）' {
+        $n = Invoke-WindowizeContainer
+        [System.Windows.Forms.MessageBox]::Show(("已容器式窗口化 {0} 个窗口`r`n直接关掉弹出的容器窗口即可还原" -f $n), '完成')
+    }
+    $btnWinR = New-Btn '还原容器窗口' {
+        $n = Invoke-WindowizeContainer -Restore
+        [System.Windows.Forms.MessageBox]::Show(("已还原 {0} 个窗口" -f $n), '完成')
+    }
+    $btnLocks = New-Btn '解开常见限制（regedit/任务管理器/USB）' {
+        $n = Clear-ToolLocks
+        [System.Windows.Forms.MessageBox]::Show(("已解开 {0} 处限制" -f $n), '完成')
+    }
     $btnHosts = New-Btn '写入 hosts 屏蔽' { [void](Set-HostsBlock); [System.Windows.Forms.MessageBox]::Show('已写入（可用同一按钮组里的还原）', '提示') }
     $btnHostsR = New-Btn '还原 hosts' { [void](Set-HostsBlock -Restore) }
     $btnAutoR = New-Btn '还原自启动项' { $n = Clear-TargetAutostart -Restore; [System.Windows.Forms.MessageBox]::Show(("已还原 {0} 项" -f $n), '完成') }
-    foreach ($b in @($btnRefresh, $btnKill, $btnWin, $btnHosts, $btnHostsR, $btnAutoR)) { $flow2.Controls.Add($b) }
+    foreach ($b in @($btnRefresh, $btnKill, $btnWin, $btnWinC, $btnWinR, $btnLocks, $btnHosts, $btnHostsR, $btnAutoR)) { $flow2.Controls.Add($b) }
     $p2.Controls.Add($lst)
     $p2.Controls.Add($flow2)
 
