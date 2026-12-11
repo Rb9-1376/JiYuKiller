@@ -252,10 +252,13 @@ public partial class MainForm
         if (_jy == null) { Log("请先启动假教师端"); return; }
         var ips = SelectedJY();
         if (ips.Count == 0) return;
-        var cmd = PromptText("执行命令", "要执行的程序路径（支持 cmd /c ...）：", "cmd /c echo hello");
+        var cmd = PromptText("执行命令", "要执行的程序路径（支持 cmd /c ...；支持 <SystemFilesDir> 等宏）：", "cmd /c echo hello");
         if (string.IsNullOrEmpty(cmd)) return;
-        _jy.SendCommandBulk(ips, JiYuPacket.CmdRemoteRun, cmd);
-        Log($"已向 {ips.Count} 台发送执行命令「{cmd}」");
+        // 真实教师端 RemoteCmd.ini 里就是用宏写的命令，这里同样支持展开
+        var expanded = CommandMacros.Expand(cmd);
+        if (!string.Equals(expanded, cmd, StringComparison.Ordinal)) Log($"宏展开：{cmd} → {expanded}");
+        _jy.SendCommandBulk(ips, JiYuPacket.CmdRemoteRun, expanded);
+        Log($"已向 {ips.Count} 台发送执行命令「{expanded}」");
     }
 
     private void BulkBlack(bool start)

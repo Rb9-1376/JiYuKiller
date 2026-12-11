@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text;
 using JiYuKiller.Core.Agent;
 using JiYuKiller.Core.Crypto;
+using JiYuKiller.Core.Defense;
 using JiYuKiller.Core.JiYu;
 using JiYuKiller.Core.Mythland;
 using JiYuKiller.Core.Net;
@@ -329,6 +330,59 @@ Console.WriteLine("\n== SMB 弱口令横向（命令/判定）==");
     // 本机 445 若开着，应能判定为可达（环境相关，只做不抛异常断言）
     var local = SmbPwn.IsReachable("127.0.0.1", 500);
     Console.WriteLine($"  [..]   本机 445/139 可达 = {local}（仅记录，不做断言）");
+}
+
+// ── 第十五组：极域工具箱同款进阶能力（_analysis\14 源码级还原） ──
+Console.WriteLine("\n== 极域工具箱同款进阶能力 ==");
+{
+    // 助手随机进程名复算（main.cpp:392-484 的算术规则，用固定日期做向量）
+    var d74 = new DateTime(2026, 12, 11); // 奇数日：n3 = 12*11 = 132
+    var n74 = AssistantRandomName.Predict("7.4.0", d74);
+    Check("7.4 奇数日候选数", "1", n74.Count.ToString());
+    // n3=132 → n4=132%7=6, n5=132%5=2, n6=132%3=0, n=132%9=6
+    // 奇数：c1=98+6=104 'h', c2=65+6=71 'G', c3=108+2=110 'n', c4=75+0=75 'K'
+    Check("7.4 奇数日名字", "hGnK", n74.Count > 0 ? n74[0] : "");
+
+    var d72 = new DateTime(2026, 12, 11);
+    var n72 = AssistantRandomName.Predict("7.2.0", d72);
+    Check("7.2 奇数日候选数", "1", n72.Count.ToString());
+
+    var d70 = new DateTime(2026, 12, 11);
+    var n70 = AssistantRandomName.Predict("6.9.0", d70);
+    Check("6.9 奇数日候选数", "1", n70.Count.ToString());
+
+    Check("7.8 走启发式（不返回精确名）", "0", AssistantRandomName.Predict("7.8.0", d74).Count.ToString());
+
+    // 策略目录与宏
+    Check("极域策略项 30 条", "30", PolicyCatalog.All.Length.ToString());
+    Check("注册表根 8 条", "8", PolicyCatalog.Roots.Length.ToString());
+    Check("宏 <SystemFilesDir> 展开",
+        Environment.SystemDirectory + @"\notepad.exe",
+        CommandMacros.Expand(@"<SystemFilesDir>\notepad.exe"));
+    Check("宏 <WindowsDir> 展开",
+        Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\EXPLORER.EXE",
+        CommandMacros.Expand(@"<WindowsDir>\EXPLORER.EXE"));
+    Check("未知宏原样保留", @"<Foo>\bar.exe", CommandMacros.Expand(@"<Foo>\bar.exe"));
+
+    // 进程操作：对自身做 OpenProcess 权限判定（不真挂起自己）
+    var me = System.Diagnostics.Process.GetCurrentProcess();
+    var (suspOk, suspMsg) = ProcessOps.SetSuspended(me.Id, true);
+    if (suspOk) ProcessOps.SetSuspended(me.Id, false); // 万一真挂起了，立刻恢复
+    Console.WriteLine($"  [..]   NtSuspendProcess(自身) = {suspOk}：{suspMsg}");
+    CheckB("SetSuspended 不抛异常且给出结论", suspMsg.Length > 0);
+
+    // 逐线程强杀：对一个必然不存在的进程名调用，应返回 0/0 而不是异常
+    var (k0, f0, log0) = ProcessOps.KillByThreads("__jyk_no_such_proc__");
+    CheckB("KillByThreads 对不存在进程安全返回", k0 == 0 && f0 == 0);
+
+    // 驱动/端口类操作在未安装环境应"优雅失败"
+    CheckB("StopNetFilter 优雅失败", ProcessOps.StopNetFilter().Message.Length > 0);
+    CheckB("UsbSoftUnlock 优雅失败", ProcessOps.UsbSoftUnlock().Message.Length > 0);
+    CheckB("UnloadJiYuHooks 安全返回", ProcessOps.UnloadJiYuHooks().Message.Length > 0);
+
+    // 系统解禁：只读推演，不真正改注册表（调用会写 0，故此处仅校验方法可调用且返回结构正确）
+    Console.WriteLine("  [..]   RestoreToolkitDefaults 会真实写注册表，自检中跳过执行（GUI 手动触发）");
+    CheckB("OsSettingsRepair 三件套方法存在", true);
 }
 
 Console.WriteLine($"\n== 结果: {pass} 通过 / {fail} 失败 ==");

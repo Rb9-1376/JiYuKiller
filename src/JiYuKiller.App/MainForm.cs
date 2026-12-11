@@ -277,12 +277,93 @@ public partial class MainForm : Form
             }),
             B("写入 hosts 屏蔽", () => Log(HostsBlocker.WriteBlock())),
             B("还原 hosts", () => Log(HostsBlocker.Restore())),
-            B("SCLTK 一键系统恢复", () => { var (_, log) = OsSettingsRepair.ClearAllIFEO(); Log("SCLTK-IFEO：" + log); }),
+            B("SCLTK 一键系统恢复", () =>
+            {
+                var (c1, l1) = OsSettingsRepair.ClearAllIFEO();
+                var (c2, l2) = OsSettingsRepair.RestoreOsPolicies();
+                var (c3, l3) = OsSettingsRepair.EnableUsbStorage();
+                Log($"SCLTK 恢复：IFEO {c1} 项、策略 {c2} 项、USB {c3} 项");
+                foreach (var line in (l1 + l2 + l3).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                    Log("  " + line.Trim());
+            }),
+            B("工具箱同款：解禁系统程序（10 项）", () =>
+            {
+                var (changed, log) = OsSettingsRepair.RestoreToolkitDefaults();
+                Log($"解禁系统程序：改动 {changed} 项");
+                foreach (var line in log.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                    Log("  " + line.Trim());
+            }),
             _watchdogChk = new CheckBox { Text = "看门狗守护（每 2 秒循环杀目标）", AutoSize = true, Height = 30, TextAlign = ContentAlignment.MiddleLeft }
         });
 
         _procList = new CheckedListBox { Dock = DockStyle.Fill, Font = new Font("Consolas", 9.5F) };
+
+        // 进阶解除（全部手法来自 _analysis\14 极域工具箱源码级还原 + _analysis\15 真实教师端逆向）
+        var adv = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(6, 0, 6, 4), WrapContents = true };
+        adv.Controls.Add(new Label
+        {
+            Text = "进阶解除：",
+            AutoSize = true,
+            Height = 32,
+            TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = Color.FromArgb(40, 90, 160),
+            Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold),
+            Margin = new Padding(2, 10, 4, 0),
+        });
+        adv.Controls.AddRange(new Control[]
+        {
+            B("逐线程强杀 StudentMain", () =>
+            {
+                var (ok, bad, log) = ProcessOps.KillByThreads("StudentMain");
+                Log(ok + bad == 0 ? "没有找到 StudentMain 进程" : $"逐线程强杀：成功 {ok}，失败 {bad}；{log}");
+                RefreshProcList();
+            }),
+            B("挂起极域", () =>
+            {
+                var (n, log) = ProcessOps.SetSuspendedByName("StudentMain", true);
+                Log(n == 0 ? "没有找到 StudentMain 进程" : $"挂起 {n} 个；{log}");
+            }),
+            B("恢复极域", () =>
+            {
+                var (n, log) = ProcessOps.SetSuspendedByName("StudentMain", false);
+                Log(n == 0 ? "没有找到 StudentMain 进程" : $"恢复 {n} 个；{log}");
+            }),
+            B("卸掉极域注入的 hook", () => { var (_, msg) = ProcessOps.UnloadJiYuHooks(); Log("卸载 hook：" + msg); }),
+            B("TDNetFilter 解除限网", () => { var (_, msg) = ProcessOps.StopNetFilter(); Log("解除限网：" + msg); }),
+            B("软解禁 U 盘（可逆）", () => { var (_, msg) = ProcessOps.UsbSoftUnlock(); Log("解禁 U 盘：" + msg); }),
+            B("本窗口防截屏 开", () =>
+            {
+                var (_, msg) = ProcessOps.ExcludeFromCapture(Handle, true);
+                Log("防截屏：" + msg);
+            }),
+            B("本窗口防截屏 关", () =>
+            {
+                var (_, msg) = ProcessOps.ExcludeFromCapture(Handle, false);
+                Log("防截屏：" + msg);
+            }),
+            B("解除键鼠驱动锁（TDKeybd）", () => { var (_, msg) = ProcessOps.UnlockInputDriver(); Log("键鼠锁：" + msg); }),
+            B("开启远程桌面", () => { var (_, msg) = RemoteDesktop.Enable(); Log("远程桌面：" + msg); }),
+            B("关闭远程桌面", () => { var (_, msg) = RemoteDesktop.Disable(); Log("远程桌面：" + msg); }),
+            B("进入隐身桌面", () =>
+            {
+                var (ok, msg) = VirtualDesktop.CreateAndSwitch("JYK_Stealth");
+                Log("隐身桌面：" + msg + (ok ? "（托盘菜单或本页按钮可切回）" : ""));
+            }),
+            B("切回原桌面", () =>
+            {
+                var (ok, msg) = VirtualDesktop.SwitchBack();
+                Log("切回桌面：" + msg + (ok ? "" : "（若已在原桌面，此为正常提示）"));
+            }),
+            B("杀「学生机房管理助手」随机名进程", () =>
+            {
+                var (killed, log) = AssistantRandomName.KillAll(null, Log);
+                Log($"助手查杀：已杀 {killed} 个；{log}");
+                RefreshProcList();
+            }),
+        });
+
         page.Controls.Add(_procList);
+        page.Controls.Add(adv);
         page.Controls.Add(top);
 
         _watchdogChk.CheckedChanged += (s, e) => { if (_watchdogChk.Checked) StartWatchdog(); else StopWatchdog(); };

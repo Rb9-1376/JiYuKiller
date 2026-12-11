@@ -105,6 +105,11 @@ public partial class MainForm
         menu.Items.Add("显示主界面", null, (s, e) => ShowMain());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("窗口化守护 开/关", null, (s, e) => ToggleAutoWindowize());
+        menu.Items.Add("切回原桌面（隐身桌面逃生）", null, (s, e) =>
+        {
+            var (_, msg) = JiYuKiller.Core.Defense.VirtualDesktop.SwitchBack();
+            Log("托盘切回桌面：" + msg);
+        });
         menu.Items.Add("停止全部引擎（假教师端/控制面/TFTP 等）", null, (s, e) => { ShutdownAll(); Log("已停止全部引擎（托盘菜单）"); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("退出 JiYuKiller", null, (s, e) => ExitApp());

@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "agent/3.0.0-beta.1": {
+        "dependencies": {
+          "JiYuKiller.Core": "3.0.0-beta.1"
+        },
+        "runtime": {
+          "agent.dll": {}
+        }
+      },
+      "JiYuKiller.Core/3.0.0-beta.1": {
+        "runtime": {
+          "JiYuKiller.Core.dll": {
+            "assemblyVersion": "3.0.0.0",
+            "fileVersion": "3.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "agent/3.0.0-beta.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "JiYuKiller.Core/3.0.0-beta.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

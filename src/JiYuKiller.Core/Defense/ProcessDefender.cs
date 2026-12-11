@@ -7,12 +7,25 @@ namespace JiYuKiller.Core.Defense;
 public static class TargetCatalog
 {
     /// <summary>极域电子教室（Mythware / JiYu）</summary>
+    /// <summary>
+    /// 进程名清单。前两行为通用猜测；第三、四、五行为官方二进制实证：
+    /// 来源 `极域安装包\直接运行教师端\ProcCheck.ini`（教师端会保护这些进程不被结束）
+    /// + `TeacherResEx.dll` 资源文本，见 _analysis\15-真实极域教师端逆向.md §6。
+    /// </summary>
     public static readonly string[] JiYuProcesses =
     {
         "StudentMain.exe", "Student.exe", "Students.exe", "StudentMain64.exe", "Student64.exe",
         "RedStone.exe", "TeacherMain.exe", "Teacher.exe", "TeacherMain64.exe",
         "EcnSvc.exe", "StuSvc.exe", "RemoteCtrl.exe", "CmCtrl.exe",
+        // ProcCheck.ini 实证：极域自保护的组件（杀 StudentMain 后"复活"就是它们在拉活）
+        "GATESRV.exe", "Shutdown.exe", "TDOvrSet.exe", "MediaPlayer.exe", "TDChalk.exe",
+        "Error.exe", "VRecordClt_Personal.exe", "LoopbackHelper.exe", "LoopbackMon.exe",
+        "MasterHelper.exe", "ProcHelper.exe", "ProcHelper64.exe", "VRCwPlayer.exe",
+        "selftester.exe", "cad.exe", "EditCenter.exe", "StudentNameMgr.exe",
     };
+
+    /// <summary>极域的「叠加显示」工具：TDOvrSet.exe EnableOverlay|DisableOverlay（RemoteCmd.ini 实证）。</summary>
+    public const string OverlayTool = "TDOvrSet.exe";
 
     public static readonly string[] JiYuServices = { "ECNSSVC", "STUSVC", "CMCTRL", "RELAY" };
 

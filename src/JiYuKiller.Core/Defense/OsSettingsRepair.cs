@@ -115,6 +115,78 @@ public static class OsSettingsRepair
         return (changed, log.ToString());
     }
 
+    /// <summary>
+    /// 极域工具箱同款「一键解禁系统程序」—— 逐项还原 10 个禁用点
+    /// （_analysis\14-极域工具箱与硬盘保护卡.md §2.6 main.cpp:512-560）。
+    /// 与 RestoreOsPolicies 的区别：这里不删整棵策略键，只把值写成 0，改动最小、可精确报告。
+    /// 返回 (改动计数, 日志)。
+    /// </summary>
+    public static (int Changed, string Log) RestoreToolkitDefaults()
+    {
+        int changed = 0;
+        var log = new StringBuilder();
+        var hkcu64 = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+        var hkcu32 = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry32);
+        var hklm64 = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        try
+        {
+            // 8 个策略值 → 0（HKCU，两种视图都写，兼容 32/64 位策略读取）
+            (string Path, string Name)[] zeros =
+            {
+                (@"Software\Policies\Microsoft\Windows\System", "DisableCMD"),
+                (@"Software\Microsoft\Windows\CurrentVersion\Policies\System", "DisableRegistryTools"),
+                (@"Software\Microsoft\Windows\CurrentVersion\Policies\System", "DisableTaskMgr"),
+                (@"Software\Microsoft\Windows\CurrentVersion\Policies\System", "DisableLockWorkstation"),
+                (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoRun"),
+                (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "RestrictRun"),
+                (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoLogOff"),
+                (@"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "StartMenuLogOff"),
+            };
+            foreach (var (path, name) in zeros)
+            {
+                foreach (var baseKey in new[] { hkcu64, hkcu32 })
+                {
+                    try
+                    {
+                        using var key = baseKey.OpenSubKey(path, true);
+                        if (key?.GetValue(name) == null) continue;
+                        key.SetValue(name, 0, RegistryValueKind.DWord);
+                        changed++;
+                        log.AppendLine($"[解禁] {name} = 0");
+                    }
+                    catch (Exception ex) { log.AppendLine($"[解禁] {name} 失败: {ex.Message}"); }
+                }
+            }
+
+            // 2 个 IFEO 劫持（taskkill.exe / ntsd.exe）→ 删 Debugger
+            string ifeoRoot = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options";
+            string ifeoWow = @"SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options";
+            foreach (var target in new[] { "taskkill.exe", "ntsd.exe" })
+            {
+                foreach (var root in new[] { ifeoRoot, ifeoWow })
+                {
+                    try
+                    {
+                        using var sub = hklm64.OpenSubKey($@"{root}\{target}", true);
+                        if (sub?.GetValue("debugger") == null && sub?.GetValue("Debugger") == null) continue;
+                        sub.DeleteValue("debugger", false);
+                        sub.DeleteValue("Debugger", false);
+                        changed++;
+                        log.AppendLine($"[解禁] 清除 IFEO 劫持: {target}");
+                    }
+                    catch (Exception ex) { log.AppendLine($"[解禁] IFEO {target} 失败: {ex.Message}"); }
+                }
+            }
+
+            if (changed == 0) log.AppendLine("[解禁] 未发现需要恢复的禁用项（本机是干净的）");
+        }
+        finally
+        {
+            hkcu64.Dispose(); hkcu32.Dispose(); hklm64.Dispose();
+        }
+        return (changed, log.ToString());
+    }
+
     /// <summary>恢复 U 盘：HKLM\SYSTEM\CurrentControlSet\Services\USBSTOR Start=3（手动启动）。返回 (改动计数, 日志)。</summary>
     public static (int Changed, string Log) EnableUsbStorage()
     {
