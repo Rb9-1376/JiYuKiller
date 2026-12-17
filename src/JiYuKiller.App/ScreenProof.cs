@@ -42,7 +42,7 @@ internal static class ScreenProof
         media.OnLog += m => Console.WriteLine("    [media] " + m);
         media.Start();
 
-        var stream = new JiYuScreenStream("127.0.0.1", 14806);
+        var stream = new JiYuScreenStream("127.0.0.1", 14806) { TriggerEncoder = false };
         byte[]? frameB = null;
         stream.OnJpegFrame += b => frameB ??= b;
         stream.OnLog += m => Console.WriteLine("    [umsp] " + m);

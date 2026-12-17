@@ -1,0 +1,4 @@
+299f043f26c2655aa857fa83199bf61e9caa733d6369e4caaa15852048e3b1f1  JiYuKiller-3.4.0-portable-x64.exe
+b75c4504353aecb1fec54b7e42953efcefcb4fc38e38f3537756ce4e9f4fd66f  JiYuKiller-3.4.0-portable-x86.exe
+f3dd039fdd0504e82c6d42a80335f21a785d0ad73573f1c8029339117ba0308c  JiYuKiller-3.4.0-setup-x64.exe
+aab1ab4f0d0bb2df53e2635b039951ba02b206ad3631414b9d5eb2a1bd6909f6  JiYuKiller-3.4.0-setup-x86.exe

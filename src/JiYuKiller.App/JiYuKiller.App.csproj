@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
     <Product>JiYuKiller 机房工具箱</Product>
     <AssemblyTitle>JiYuKiller 机房工具箱</AssemblyTitle>

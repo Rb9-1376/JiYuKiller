@@ -298,6 +298,10 @@ public partial class MainForm
         foreach (var ip in SelectedJY())
         {
             var stream = new JiYuScreenStream(ip);
+            // 同机自测（观看端与被观看端是同一块网卡）时，学生端会忽略源 IP==自身 IP 的 feature8；
+            // 可用环境变量 JYK_VIEW_LOCAL_IP 指定本机另一地址（例如网卡上附加的别名 IP）作为观看端源地址。
+            var localOverride = Environment.GetEnvironmentVariable("JYK_VIEW_LOCAL_IP");
+            if (!string.IsNullOrWhiteSpace(localOverride)) stream.LocalIp = localOverride!.Trim();
             _jyStreams.Add(stream);
             var view = new RemoteViewForm($"{ip} 屏幕（UMSP 4806）", null);
             _jyViews[ip] = view;

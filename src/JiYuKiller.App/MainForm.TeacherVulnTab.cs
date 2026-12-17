@@ -28,8 +28,9 @@ public partial class MainForm
         p.Controls.Add(tvYear, 2, r); r++;
 
         p.Controls.Add(new Label { Text = "盲打命令:", AutoSize = true }, 0, r);
-        tvCmd = new TextBox { Text = "calc" }; p.Controls.Add(tvCmd, 1, r);
-        tvTimes = new TextBox { Text = "80", Width = 60 }; p.Controls.Add(tvTimes, 2, r); r++;
+        // 盲打命令限 1-4 个 ASCII 字符（WinExec 直接取触发帧前 4 字节，如 cmd / note / calc）；概率命中，实测 150 事务命中约 60 个 cmd。
+        tvCmd = new TextBox { Text = "cmd" }; p.Controls.Add(tvCmd, 1, r);
+        tvTimes = new TextBox { Text = "150", Width = 60 }; p.Controls.Add(tvTimes, 2, r); r++;
 
         var btns = new FlowLayoutPanel { Dock = DockStyle.Fill };
         var runBtn = Btn("执行盲打 RCE", () => TvRun());

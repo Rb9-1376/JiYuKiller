@@ -26,6 +26,28 @@ static class Program
             }
         }
 
+        // H.264 解码自测：JiYuKiller.App.exe --prove-h264 <记录目录> <输出 PNG>
+        for (int i = 0; i < args.Length - 2; i++)
+        {
+            if (string.Equals(args[i], "--prove-h264", StringComparison.OrdinalIgnoreCase))
+            {
+                try { Environment.ExitCode = H264Proof.Run(args[i + 1], args[i + 2]); }
+                catch (Exception ex) { Console.WriteLine("[FAIL] " + ex); Environment.ExitCode = 2; }
+                return;
+            }
+        }
+
+        // 远程屏幕窗口 H.264 端到端自测：JiYuKiller.App.exe --prove-view <记录目录> <输出 PNG>
+        for (int i = 0; i < args.Length - 2; i++)
+        {
+            if (string.Equals(args[i], "--prove-view", StringComparison.OrdinalIgnoreCase))
+            {
+                try { Environment.ExitCode = ViewProof.Run(args[i + 1], args[i + 2]); }
+                catch (Exception ex) { Console.WriteLine("[FAIL] " + ex); Environment.ExitCode = 2; }
+                return;
+            }
+        }
+
         MainForm.CmdArgs = args;
 
         // 自测/截图/命令行场景不弹授权声明；正常启动必须通过授权确认

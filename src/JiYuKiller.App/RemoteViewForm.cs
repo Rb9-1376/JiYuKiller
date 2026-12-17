@@ -34,8 +34,12 @@ public class RemoteViewForm : Form
             KeyPreview = true;
             KeyDown += (s, e) => SendKey(e, true);
             KeyUp += (s, e) => SendKey(e, false);
-            FormClosing += (s, e) => StopStream();
         }
+        FormClosing += (s, e) =>
+        {
+            StopStream();
+            lock (_h264Lock) { try { _h264Dec?.Dispose(); } catch { } _h264Dec = null; }
+        };
     }
 
     public void ShowJpeg(byte[] jpg)
@@ -55,13 +59,109 @@ public class RemoteViewForm : Form
         catch (Exception ex) { Log($"帧数据错误：{ex.Message}"); }
     }
 
-    private readonly byte[] _h264Dump = new byte[0];
+    // ---------- H.264（UMSP 真实桌面流为 H.264 Annex-B，每条记录一个访问单元）→ Media Foundation 解码 ----------
+    private H264MftDecoder? _h264Dec;
+    private readonly object _h264Lock = new();
+    private byte[]? _h264Ps;           // 最近一次 SPS/PPS 参数集（Flush 后重放）
+    private bool _h264Replay;          // 下一次非参数集记录前需要拼上参数集
+    private long _h264FeedSeq;         // 已送入解码器的记录序号
+    private long _h264ServedSeq;       // 已产出画面的记录序号
+    private int _h264DecodedFrames;    // 实际解出的画面数
+    private int _h264RawFrames;        // 收到的 H264 记录数
+    private int _h264DrainScheduled;
+
     public void ShowH264(byte[] h264)
     {
-        _frameCount++;
+        if (h264 == null || h264.Length == 0) return;
+        _h264RawFrames++;
         _lastFrame = DateTime.Now;
-        Ui(() => Text = $"{Text.Split('(')[0]}(H.264 帧 {_frameCount}，已缓存 {(_h264Dump.Length + h264.Length) / 1024}KB 原始流，用 VLC/ffplay 解码 Annex-B)");
-        Log($"H.264 帧 {h264.Length}B（本机无解码器，仅缓存）");
+        try
+        {
+            lock (_h264Lock)
+            {
+                if (_h264Dec == null)
+                {
+                    _h264Dec = new H264MftDecoder();
+                    Log("H.264 解码器就绪：" + _h264Dec.DecoderInfo);
+                }
+                bool hasPs = HasNalType(h264, 7) || HasNalType(h264, 8);
+                if (hasPs) _h264Ps = (byte[])h264.Clone();
+                byte[] feed = h264;
+                if (_h264Replay && !hasPs && _h264Ps != null)
+                {
+                    feed = new byte[_h264Ps.Length + h264.Length];
+                    Buffer.BlockCopy(_h264Ps, 0, feed, 0, _h264Ps.Length);
+                    Buffer.BlockCopy(h264, 0, feed, _h264Ps.Length, h264.Length);
+                    _h264Replay = false;
+                }
+                _h264FeedSeq++;
+                var got = _h264Dec.Feed(feed);
+                if (got.Count > 0)
+                {
+                    _h264ServedSeq = _h264FeedSeq;
+                    PresentDecoded(got[got.Count - 1]);
+                }
+                else
+                {
+                    ScheduleH264Drain();   // 静止画面时 MFT 把已解出的帧留在内部缓冲，空闲 350ms 后主动 DRAIN 取出
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("H.264 解码失败：" + ex.Message);
+        }
+    }
+
+    /// <summary>350ms 内没有新记录且仍无画面产出 → 发送 MFT DRAIN 取出缓冲帧，然后 FLUSH 并登记重放参数集。</summary>
+    private void ScheduleH264Drain()
+    {
+        if (Interlocked.Exchange(ref _h264DrainScheduled, 1) == 1) return;
+        _ = Task.Delay(350).ContinueWith(_ =>
+        {
+            try
+            {
+                Volatile.Write(ref _h264DrainScheduled, 0);
+                H264DecodedFrame? frame = null;
+                lock (_h264Lock)
+                {
+                    if (_h264Dec == null || _h264ServedSeq >= _h264FeedSeq) return;
+                    var tail = _h264Dec.DrainEnd();
+                    _h264Dec.Flush();
+                    _h264Replay = true;
+                    _h264ServedSeq = _h264FeedSeq;
+                    if (tail.Count > 0) frame = tail[tail.Count - 1];
+                }
+                if (frame != null) PresentDecoded(frame);
+            }
+            catch (Exception ex) { Log("H.264 DRAIN 失败：" + ex.Message); }
+        });
+    }
+
+    private void PresentDecoded(H264DecodedFrame f)
+    {
+        _h264DecodedFrames++;
+        try
+        {
+            if (_h264DecodedFrames == 1) Log($"H.264 解出首帧：{f.Width}x{f.Height}");
+            var bmp = H264MftDecoder.ToBitmap(f);
+            ShowImage(bmp);   // ShowImage 负责 Clone/Dispose，并更新 _frameCount 与标题
+        }
+        catch (Exception ex) { Log("H.264 出图失败：" + ex.Message); }
+    }
+
+    /// <summary>粗略检测 Annex-B 字节流里是否有指定 nal_unit_type 的 NAL（7=SPS、8=PPS）。</summary>
+    private static bool HasNalType(byte[] d, int want)
+    {
+        for (int i = 0; i + 4 < d.Length; i++)
+        {
+            if (d[i] == 0 && d[i + 1] == 0)
+            {
+                if (d[i + 2] == 1) { if ((d[i + 3] & 0x1F) == want) return true; i += 2; }
+                else if (d[i + 2] == 0 && d[i + 3] == 1) { if (i + 4 < d.Length && (d[i + 4] & 0x1F) == want) return true; i += 3; }
+            }
+        }
+        return false;
     }
 
     public void Clear()
@@ -69,6 +169,13 @@ public class RemoteViewForm : Form
         _frameCount = 0;
         Ui(() => { _pic.Image?.Dispose(); _pic.Image = null; });
     }
+
+    // ---------- 自测探针（仅 --prove-view 使用）----------
+    internal Image? ProbeImage => _pic.Image;
+    internal int ProbeRawFrames => _h264RawFrames;
+    internal int ProbeDecodedFrames => _h264DecodedFrames;
+    internal long ProbeShownFrames => _frameCount;
+    internal string ProbeLog => _logBox.Text;
 
     public void Log(string msg) => Ui(() => _logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {msg}{Environment.NewLine}"));
 
