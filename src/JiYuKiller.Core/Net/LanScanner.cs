@@ -20,7 +20,27 @@ public static class LanScanner
         var mac = new byte[6];
         int len = mac.Length;
         int rc = SendARP(BitConverter.ToUInt32(ip.GetAddressBytes().Reverse().ToArray(), 0), 0, mac, ref len);
-        return rc == 0 ? string.Join("-", mac.Take(len).Select(b => b.ToString("X2"))) : null;
+        if (rc != 0) return null;
+        var s = string.Join("-", mac.Take(Math.Min(len, 6)).Select(b => b.ToString("X2")));
+        // SendARP 对部分「不存在」的地址会返回网卡组播过滤表里的 01-00-5E-xx 组播 MAC（实测 192.168.110.224-239 全部中招），
+        // 它不是任何主机的单播地址，不能当作存活证据。
+        return IsUsableMac(s) ? s : null;
+    }
+
+    /// <summary>是否是可用的主机单播 MAC：排除组播（首字节最低位为 1）、全 0、全 F。</summary>
+    public static bool IsUsableMac(string? mac)
+    {
+        if (string.IsNullOrWhiteSpace(mac)) return false;
+        var parts = mac.Split('-', ':');
+        if (parts.Length != 6) return false;
+        try
+        {
+            var b = parts.Select(p => Convert.ToByte(p, 16)).ToArray();
+            if ((b[0] & 0x01) != 0) return false;                 // 组播/广播位
+            if (b.All(x => x == 0) || b.All(x => x == 0xFF)) return false;
+            return true;
+        }
+        catch { return false; }
     }
 
     public static async Task<bool> PingAsync(IPAddress ip, int timeoutMs = 300)
@@ -68,7 +88,15 @@ public static class LanScanner
                 try
                 {
                     if (ct.IsCancellationRequested) return;
-                    if (localIps.Contains(ip)) return;
+                    if (localIps.Contains(ip))
+                    {
+                        // 本机必须出现在结果里（旧版直接 return，扫描列表里看不到自己）
+                        var self = new HostInfo(ip, GetLocalMac(ip), Environment.MachineName, HostKind.Unknown);
+                        lock (result) result.Add(self);
+                        progress?.Invoke($"在线 {ip}  {self.Mac ?? ""}  {self.HostName}（本机）");
+                        onFound?.Invoke(self);
+                        return;
+                    }
                     bool alive = await PingAsync(ip, 250);
                     if (!alive && probePayloads != null)
                     {
@@ -86,6 +114,7 @@ public static class LanScanner
                         string? mac = ResolveMac(ip);
                         string? host = null;
                         try { host = (await Dns.GetHostEntryAsync(ip)).HostName; } catch { }
+                        if (!string.IsNullOrEmpty(host)) host = host.Split('.')[0];   // 去掉 .localdomain 等后缀
                         var hi = new HostInfo(ip, mac, host, HostKind.Unknown);
                         lock (result) result.Add(hi);
                         progress?.Invoke($"在线 {ip}  {mac ?? ""}  {host ?? ""}");
@@ -123,9 +152,19 @@ public static class LanScanner
                         n.GetIPProperties().UnicastAddresses.Any(a => a.Address.AddressFamily == AddressFamily.InterNetwork))
             .ToList();
 
-    /// <summary>本机 MAC 地址。</summary>
+    /// <summary>本机指定 IP 所在网卡的 MAC 地址（AA-BB-CC-DD-EE-FF 形式）。</summary>
     public static string? GetLocalMac(IPAddress ip)
-        => NetworkInterface.GetAllNetworkInterfaces()
-            .Select(n => n.GetPhysicalAddress().ToString())
-            .FirstOrDefault(m => m.Length == 12 && m != "000000000000");
+    {
+        foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (ni.OperationalStatus != OperationalStatus.Up) continue;
+            var addrs = ni.GetIPProperties().UnicastAddresses;
+            if (!addrs.Any(a => a.Address.Equals(ip))) continue;
+            var hex = ni.GetPhysicalAddress().ToString();
+            if (hex.Length != 12 || hex == "000000000000") continue;
+            var mac = string.Join("-", Enumerable.Range(0, 6).Select(i => hex.Substring(i * 2, 2)));
+            if (IsUsableMac(mac)) return mac;
+        }
+        return null;
+    }
 }

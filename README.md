@@ -1,6 +1,6 @@
 # JiYuKiller 机房工具箱
 
-> **v3.2.0 · 测试版（Beta）** · 作者 **Rb9-1376**
+> **v3.3.0 · 测试版（Beta）** · 作者 **Rb9-1376**
 > 一体化机房反控制 + 局域网批量管理工具，覆盖 **极域电子教室 / 机房管理助手 / 传奇电子教室 / 联想智能云教室** 四款教学管理软件。
 
 <p align="center">
@@ -109,10 +109,10 @@ JiYuKiller 就是把这套协议**完整逆向并重新实现**，把"被控制"
 
 | 文件 | 形态 | 适用系统 | 说明 |
 |---|---|---|---|
-| `JiYuKiller-3.2.0-setup-x64.exe` | **安装程序（推荐）** | 64 位 Windows | 双击 → 选目录 → 创建快捷方式 → 写入卸载项，可从「应用和功能」卸载 |
-| `JiYuKiller-3.2.0-setup-x86.exe` | 安装程序 | 32 位 Windows | 同上，装到 `Program Files (x86)` |
-| `JiYuKiller-3.2.0-portable-x64.exe` | **单文件免安装** | 64 位 Windows | 双击即用，首次运行自解压到 `%LOCALAPPDATA%\JiYuKiller`，不写注册表 |
-| `JiYuKiller-3.2.0-portable-x86.exe` | 单文件免安装 | 32 位 Windows | 同上 |
+| `JiYuKiller-3.3.0-setup-x64.exe` | **安装程序（推荐）** | 64 位 Windows | 双击 → 选目录 → 创建快捷方式 → 写入卸载项，可从「应用和功能」卸载 |
+| `JiYuKiller-3.3.0-setup-x86.exe` | 安装程序 | 32 位 Windows | 同上，装到 `Program Files (x86)` |
+| `JiYuKiller-3.3.0-portable-x64.exe` | **单文件免安装** | 64 位 Windows | 双击即用，首次运行自解压到 `%LOCALAPPDATA%\JiYuKiller`，不写注册表 |
+| `JiYuKiller-3.3.0-portable-x86.exe` | 单文件免安装 | 32 位 Windows | 同上 |
 
 四个 exe 都是**单文件**：主程序 + Agent + 命令行 Host 全部内嵌在一个 exe 里（约 2 MB），不需要解压目录。
 
@@ -121,8 +121,8 @@ JiYuKiller 就是把这套协议**完整逆向并重新实现**，把"被控制"
 安装程序静默安装（批量部署用）：
 
 ```powershell
-JiYuKiller-3.2.0-setup-x64.exe --silent        # 默认装到 Program Files\JiYuKiller
-JiYuKiller-3.2.0-setup-x64.exe --uninstall     # 静默卸载
+JiYuKiller-3.3.0-setup-x64.exe --silent        # 默认装到 Program Files\JiYuKiller
+JiYuKiller-3.3.0-setup-x64.exe --uninstall     # 静默卸载
 ```
 
 > x86 版只是引导器本身按 32 位编译（用于 32 位系统启动）。真正的 .NET 程序是 AnyCPU，由系统按位数自动选择 x64/x86 运行时。
@@ -318,7 +318,7 @@ powershell -ExecutionPolicy Bypass -File tools\package-release.ps1
 | 配置 | 作用 |
 |---|---|
 | ① 调试主程序 JiYuKiller.App (GUI) | 正常调试界面，断点打在 `MainForm.*.cs` |
-| ② 跑全量自检 (89 项) | 集成终端看输出，`== 结果: 89 通过 / 0 失败 ==` |
+| ② 跑全量自检 (102 项) | 集成终端看输出，`== 结果: 102 通过 / 0 失败 ==` |
 | ③ 调试命令行 Host | 默认参数 `jfglzs`，可在 `args` 里换命令 |
 | ④ 调试被控端 agent | 连 `127.0.0.1:9451` |
 | ⑤ 模拟局域网联调 | `sim-teacher`：假教师端 + 3 台虚拟学生机 |
@@ -337,7 +337,7 @@ JiYuKiller.Host.exe jiyu 192.168.1.100 shutdown  # 伪教师发包关机
 JiYuKiller.Host.exe silent-kill 192.168.1.1 192.168.1.101  # 静默关机（伪造源 IP）
 JiYuKiller.Host.exe smb-scan 192.168.1.101       # SMB 弱口令扫描
 JiYuKiller.Host.exe sim-teacher                  # 5 项模拟联调
-JiYuKiller.Host.exe ghost-test                   # 挂起模式 4 项自检
+JiYuKiller.Host.exe ghost-test                   # 挂起模式 3 项自检
 JiYuKiller.Host.exe pxe-test                     # DHCP/PXE 9 项自检
 ```
 
@@ -346,10 +346,10 @@ JiYuKiller.Host.exe pxe-test                     # DHCP/PXE 9 项自检
 ## 10. 测试与验证
 
 ```
-== 结果: 89 通过 / 0 失败 ==
+== 结果: 102 通过 / 0 失败 ==
 ```
 
-16 组共 89 项断言，全部为可复现的自动化测试（`JiYuKiller.Tests`）：
+16 组共 102 项断言，全部为可复现的自动化测试（`JiYuKiller.Tests`）：
 
 | 组 | 覆盖 | 数量 |
 |---|---|---|
@@ -358,7 +358,7 @@ JiYuKiller.Host.exe pxe-test                     # DHCP/PXE 9 项自检
 | 3 | 极域包构造/解析（DMOC/COMD/MESS/MCMD/杀进程） | 22 |
 | 4-9 | Knock 解码、假教师端回环、Agent 端到端、Mythland 回环 | 20 |
 | 10-14 | 版本区间、SMB、静默关机、PXE/DHCP/TFTP 回环 | 15 |
-| 15 | 进程级操作 / 策略解禁 / 助手随机名 / 窗口化 | 17 |
+| 15 | 进程级操作 / 策略解禁 / 助手随机名 / 窗口化 / 局域网扫描 MAC 过滤 / SMB 编码 / TeacherIp 兜底 | 30 |
 | 16 | 集成联调（sim-teacher / ghost-test / pxe-test 复用） | 7 |
 
 详细记录见 [docs/测试报告-v2.1.md](docs/测试报告-v2.1.md)（含 v2.2–v2.9 各版缺陷修复表）。
@@ -371,7 +371,7 @@ JiYuKiller.Host.exe pxe-test                     # DHCP/PXE 9 项自检
 
 ## 11. 已知限制
 
-1. **测试版**：v3.2.0，接口与界面仍可能变动。
+1. **测试版**：v3.3.0，接口与界面仍可能变动。
 2. **真实软件包无法离线获取**：极域/联想/助手的官方安装包在本环境下载不到，因此真机对打未做完整回归；协议实现以 11 个开源仓库 + 5 个真实可执行文件反编译为依据，并用回环/模拟环境验证。
 3. **传奇电子教室**：仅指纹级覆盖，协议层未完整逆向（公开资料几乎为零）。
 4. **教师机不能纯网络关机**：教师端不监听学生侧指令，只能走 ⑧ 教师端 RCE / 4806 预认证写文件 / ⑨ SMB 弱口令三条路。
@@ -423,11 +423,20 @@ JiYuKiller/
 
 ---
 
-<p align="center"><sub>JiYuKiller v3.2.0 · 测试版 · 仅供学习交流与技术研究</sub></p>
+<p align="center"><sub>JiYuKiller v3.3.0 · 测试版 · 仅供学习交流与技术研究</sub></p>
 
 ---
 
 ## 14. 更新日志
+
+### v3.3.0（2026-12-17）· 真机实战回灌
+
+- **Knock 学生端口令解密修复**：真机实测 `Knock1`（112 字节）原先解出乱码，根因是双密钥各作用在一个双字；正确算法是两把密钥（`0x50434C45` / `0x454C4350`，等效 XOR `0x150F0F15`）连续作用于**同一个** 4 字节双字、步进 4。补 `e-Learning Class\Student` 等注册表路径；真机解出 `123456`，口令轮换后新值解出 `snfjzx`，验证算法与动态口令
+- **伪造消息空教师 IP 崩溃**：`FakeTeacherServer.TeacherIp` 未配置时抛 `FormatException` → 自动兜底本机 IPv4，`BulkMessage` 改用 `TeacherIp`
+- **局域网扫描三处失真**：① `SendARP` 对 192.168.110.224–239 返回组播 MAC `01-00-5E-…` 被当存活 → 过滤组播/广播/全零 MAC；② 本机被 `localIps.Contains` 跳过不出现在结果 → 本机带 MAC 入列；③ 反查主机名带 `.localdomain` 后缀 → 只留首段。真机复测：4 台在线（网关/未知主机/教师机 DESKTOP-67BJ5VG/本机 STUDENT），无幽灵条目
+- **SMB 弱口令扫描假阴性**：.NET 10 默认不带 GBK(936)，`SmbPwn.Run` 取编码抛异常被吞 → 27 个口令 48ms「未命中」。新增模块初始化注册 `CodePagesEncodingProvider`；真机复测真正执行 `net use`（27 口令 3678ms），结果未命中（如实报告）
+- **真机渗透/远控实测**：4806 预认证读教师机 `C:\Windows\win.ini` 92 字节成功；教师机盲打 RCE `teacher-vuln 192.168.110.140 calc 80` 命中，教师机会话 1 弹出 10 个 `calc.exe`，`TeacherMain` 未崩溃（随后已清理）；Agent 在交互会话 1 演示截屏 19,423 B、屏幕流 2fps×3.2s 收到 6 帧（会话 0 服务方式因 Windows 会话隔离无法截屏，属系统限制）
+- **测试与脚本**：主程序自检 89 → **102 项**全绿；S 模式即时脚本同步 Knock 修复并升到 3.3.0，自检 **103 项**全绿
 
 ### v3.2.0（2026-12-11）
 

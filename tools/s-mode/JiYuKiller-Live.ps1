@@ -26,7 +26,7 @@
     JiYuKiller-Live.bat -Action defense -DryRun
 
 .NOTES
-    作者：Rb9-1376    版本：3.2.0
+    作者：Rb9-1376    版本：3.3.0
     仅用于你拥有管理权限的机房运维与教学测试环境。
 #>
 [CmdletBinding()]
@@ -52,7 +52,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$script:Version = '3.2.0'
+$script:Version = '3.3.0'
 $script:LogFile = $null
 $script:PInvoke = $false
 $script:Win32 = $null

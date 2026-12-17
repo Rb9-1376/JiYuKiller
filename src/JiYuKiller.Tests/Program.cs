@@ -395,6 +395,33 @@ Console.WriteLine("\n== 极域工具箱同款进阶能力 ==");
     // 系统解禁：只读推演，不真正改注册表（调用会写 0，故此处仅校验方法可调用且返回结构正确）
     Console.WriteLine("  [..]   RestoreToolkitDefaults 会真实写注册表，自检中跳过执行（GUI 手动触发）");
     CheckB("OsSettingsRepair 三件套方法存在", true);
+
+    // 局域网扫描：真机扫出 192.168.110.224-239 全部伪造为组播 MAC 01-00-5E-6E-A8-C0，且本机不在结果里 → 修
+    CheckB("IsUsableMac 拒绝组播 01-00-5E", !LanScanner.IsUsableMac("01-00-5E-6E-A8-C0"));
+    CheckB("IsUsableMac 拒绝全 F 广播", !LanScanner.IsUsableMac("FF-FF-FF-FF-FF-FF"));
+    CheckB("IsUsableMac 拒绝全 0", !LanScanner.IsUsableMac("00-00-00-00-00-00"));
+    CheckB("IsUsableMac 接受单播", LanScanner.IsUsableMac("AA-BB-CC-DD-EE-FF"));
+    var selfIp = LanScanner.GetLocalIPv4s().FirstOrDefault(a => !IPAddress.IsLoopback(a));
+    var selfMac = selfIp == null ? null : LanScanner.GetLocalMac(selfIp);
+    Console.WriteLine($"  [..]  本机 {selfIp} → MAC {selfMac}");
+    CheckB("GetLocalMac(本机IP) 返回可用单播 MAC", selfIp == null || LanScanner.IsUsableMac(selfMac));
+    var selfHost = await LanScanner.ScanSubnetAsync(selfIp == null ? "127.0.0." : string.Join(".", selfIp.GetAddressBytes().Take(3)) + ".", selfIp == null ? 1 : selfIp.GetAddressBytes()[3], selfIp == null ? 1 : selfIp.GetAddressBytes()[3], 4);
+    CheckB("ScanSubnetAsync 包含本机", selfHost.Any(h => h.Ip.Equals(selfIp ?? IPAddress.Loopback)));
+    if (selfIp != null && selfIp.GetAddressBytes()[0] == 192)
+    {
+        var real = await LanScanner.ScanSubnetAsync(string.Join(".", selfIp.GetAddressBytes().Take(3)) + ".", 220, 239, 32);
+        Console.WriteLine($"  [..]  扫描 .220-.239 → {real.Count} 台：{string.Join(",", real.Select(h => h.Ip.ToString().Split('.')[^1] + ":" + h.Mac))}");
+        CheckB("组播伪 MAC 地址不再误报在线", real.All(h => LanScanner.IsUsableMac(h.Mac)));
+    }
+
+    // SMB 横向：.NET 10 需注册 CodePagesEncodingProvider，否则 net use 调用抛编码异常 → 27 口令 48ms 假阴性
+    string gbkName;
+    try { gbkName = Encoding.GetEncoding("GBK").WebName; } catch (Exception ex) { gbkName = "EX:" + ex.GetType().Name; }
+    Check("GBK(936) 编码可用", "gb2312", gbkName);
+    string? smbLog = null;
+    var smbNone = SmbPwn.TryAll("127.0.0.1", new[] { new SmbPwn.Cred("administrator", "") }, m => smbLog = m);
+    Console.WriteLine($"  [..]  SmbPwn.TryAll(127.0.0.1) → {(smbNone == null ? "null" : smbNone.ToString())} | {smbLog}");
+    CheckB("SmbPwn.TryAll 对无 SMB 的本机安全返回", smbNone == null);
 }
 
 Console.WriteLine($"\n== 结果: {pass} 通过 / {fail} 失败 ==");

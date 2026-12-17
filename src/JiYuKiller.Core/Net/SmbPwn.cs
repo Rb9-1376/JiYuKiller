@@ -72,6 +72,7 @@ public static class SmbPwn
     public static Hit? TryAll(string ip, IEnumerable<Cred>? creds = null, Action<string>? log = null)
     {
         var sw = Stopwatch.StartNew();
+        int tried = 0, early = 0;
         foreach (var c in creds ?? CandidateCreds())
         {
             if (!IsReachable(ip)) { log?.Invoke($"[smb] {ip} 445/139 不通，跳过"); return null; }
@@ -83,10 +84,14 @@ public static class SmbPwn
                 log?.Invoke($"[smb] ✔ 命中 {hit}");
                 return hit;
             }
+            tried++;
+            if (t.ElapsedMilliseconds < 3) early++;   // net use 根本没跑起来（如编码注册缺失）
             if (t.ElapsedMilliseconds > 1200)
                 log?.Invoke($"[smb] {ip} {c} ×（{t.ElapsedMilliseconds}ms，可能是账号锁定或网络慢）");
         }
-        log?.Invoke($"[smb] {ip} 未命中（{sw.ElapsedMilliseconds}ms，试过 {(creds?.Count() ?? CandidateCreds().Count)} 个口令）");
+        if (tried > 3 && early == tried)
+            log?.Invoke($"[smb] ⚠ {ip}：{tried} 次尝试全部 <3ms 返回，本机 net use 调用异常（不是口令不对），请检查编码/权限");
+        log?.Invoke($"[smb] {ip} 未命中（{sw.ElapsedMilliseconds}ms，试过 {tried} 个口令）");
         return null;
     }
 
@@ -171,6 +176,13 @@ public static class SmbPwn
 
     // ── 进程调用 ────────────────────────────────────────────────────
 
+    private static readonly Encoding Gbk = CreateGbk();
+    private static Encoding CreateGbk()
+    {
+        try { Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); return Encoding.GetEncoding(936); }
+        catch { return Encoding.UTF8; }
+    }
+
     private static (int Code, string Output) Run(string file, string args, int timeoutMs = 10000)
     {
         try
@@ -181,8 +193,8 @@ public static class SmbPwn
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                StandardOutputEncoding = Encoding.GetEncoding("GBK"),
-                StandardErrorEncoding = Encoding.GetEncoding("GBK"),
+                StandardOutputEncoding = Gbk,
+                StandardErrorEncoding = Gbk,
             };
             using var p = Process.Start(psi)!;
             var so = p.StandardOutput.ReadToEndAsync();
