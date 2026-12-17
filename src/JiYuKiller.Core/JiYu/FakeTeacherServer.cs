@@ -20,7 +20,31 @@ public class FakeTeacherServer : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private Task? _loop;
 
-    public string TeacherIp { get; set; } = "";
+    private string _teacherIp = "";
+
+    /// <summary>本机第一个非回环 IPv4（无则 127.0.0.1）。用于「教师 IP 未填」时兜底，避免 IpBytes("") 抛 FormatException。</summary>
+    public static string DefaultLocalIp()
+    {
+        try
+        {
+            foreach (var ip in GetLocalIPv4s())
+                if (!IPAddress.IsLoopback(ip)) return ip.ToString();
+        }
+        catch { }
+        return IPAddress.Loopback.ToString();
+    }
+
+    /// <summary>教师机 IP（写入 DMOC/MESS 包的「教师 IP」字段）。未显式设置时自动取本机局域网 IP ——
+    /// 学生机实测：Host 的 jiyu/jiyu-black 用 new FakeTeacherServer() 未设 TeacherIp，BuildMessage 直接抛
+    /// FormatException 崩溃（The input string '' was not in a correct format）。</summary>
+    public string TeacherIp
+    {
+        get => string.IsNullOrWhiteSpace(_teacherIp) ? DefaultLocalIp() : _teacherIp;
+        set => _teacherIp = (value ?? "").Trim();
+    }
+
+    /// <summary>用户显式配置的教师 IP（可能为空）；花名册过滤只按它判断，不把自动兜底值当成「自己」。 </summary>
+    public string ConfiguredTeacherIp => _teacherIp;
     public int Channel { get; } = 1;
     public string SessionMcast => $"225.2.{Channel + 1}.1";
 
@@ -159,7 +183,7 @@ public class FakeTeacherServer : IDisposable
 
     private void Register(string ip, string why)
     {
-        if (ip == TeacherIp || ip == "0.0.0.0") return;
+        if ((_teacherIp.Length > 0 && ip == _teacherIp) || ip == "0.0.0.0") return;
         if (!Students.TryGetValue(ip, out var rec))
         {
             rec = new StudentRecord { Ip = ip, FirstSeen = DateTime.Now };

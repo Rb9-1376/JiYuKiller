@@ -90,16 +90,21 @@ function New-KnockBuffer([string]$Plain) {
     }
     while (($raw.Count % 8) -ne 0) { $raw.Add(0) }
     $buf = $raw.ToArray()
-    for ($i = 0; $i + 8 -le $buf.Length; $i += 8) {
-        for ($j = 0; $j -lt 4; $j++) { $buf[$i + $j] = $buf[$i + $j] -bxor [byte]((0x504C4345 -shr (8 * $j)) -band 0xFF) }
-        for ($j = 0; $j -lt 4; $j++) { $buf[$i + 4 + $j] = $buf[$i + 4 + $j] -bxor [byte]((0x454C4350 -shr (8 * $j)) -band 0xFF) }
+    # 与 Decode-Knock 对应的真实算法：两个密钥都作用在同一个 4 字节双字上（等效 XOR 0x150F0F15）
+    for ($i = 0; $i + 4 -le $buf.Length; $i += 4) {
+        for ($j = 0; $j -lt 4; $j++) { $buf[$i + $j] = $buf[$i + $j] -bxor [byte]((0x50434C45 -shr (8 * $j)) -band 0xFF) }
+        for ($j = 0; $j -lt 4; $j++) { $buf[$i + $j] = $buf[$i + $j] -bxor [byte]((0x454C4350 -shr (8 * $j)) -band 0xFF) }
     }
     return $buf
 }
 $enc = New-KnockBuffer 'jyk-test'
 Check 'C1 round-trip 还原明文' ((Decode-Knock $enc) -eq 'jyk-test') (Decode-Knock $enc)
 Check 'C2 加密后字节与明文不同' ([System.BitConverter]::ToString($enc) -notmatch '6a0079006b')
-Check 'C3 全零 buffer 返回空' ((Decode-Knock (New-Object byte[] 64)) -eq '')
+# C3 改为真实回归：学生机 2026-12-17 实采的 Knock1（112 字节）必须解出 123456（旧算法在此得到乱码）
+$schoolKo = '08339B5BB141B03FAA5F36171F43C92C2D126F17312B1A19AC66DA4D013E0F27153C0F21153A0F23150F0F1ABB32A00AEB108338341A9A2FD941EE6D3226BA310F0A2257CB260D3C081FAA42264408055226CE0641268A577511F7217C5E516ACD30C5776A4DBE3D49060B11D1754808'
+$schoolKnock = New-Object byte[] ($schoolKo.Length / 2)
+for ($i = 0; $i -lt $schoolKo.Length; $i += 2) { $schoolKnock[[int]($i / 2)] = [Convert]::ToByte($schoolKo.Substring($i, 2), 16) }
+Check 'C3 实采 Knock1 112 字节解出 123456' ((Decode-Knock $schoolKnock) -eq '123456') (Decode-Knock $schoolKnock)
 Check 'C4 短 buffer 返回空' ((Decode-Knock ([byte[]]@(1, 2, 3))) -eq '')
 
 # ══════════════════════════════════════════════════════════════

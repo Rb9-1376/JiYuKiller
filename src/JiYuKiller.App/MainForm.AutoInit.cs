@@ -1,4 +1,4 @@
-﻿using JiYuKiller.Core.Defense;
+using JiYuKiller.Core.Defense;
 using JiYuKiller.Core.Protocol;
 
 namespace JiYuKiller.App;
@@ -239,9 +239,14 @@ public partial class MainForm
     private void RefreshStatus()
     {
         var names = SafeProcessNames();
-        bool Has(IEnumerable<string> set) => names.Any(n => set.Contains(n, StringComparer.OrdinalIgnoreCase));
+        // Process.ProcessName 不带 .exe，而 TargetCatalog 里的清单都带 .exe —— 两头都对齐再比，
+        // 否则状态栏恒显示「未运行」（学生端实测缺陷：StudentMain.exe / jfglzs.exe 明明在跑却报未运行）。
+        bool Has(IEnumerable<string> set) => names.Any(n => set.Contains(n, StringComparer.OrdinalIgnoreCase)
+            || set.Contains(n + ".exe", StringComparer.OrdinalIgnoreCase));
 
-        bool jyTeacher = Has(TargetCatalog.JiYuProcesses.Where(p => p.Contains("Teacher", StringComparison.OrdinalIgnoreCase) || p.Contains("Master", StringComparison.OrdinalIgnoreCase)));
+        // 只认真正的教师端进程名；不能按 "Master" 子串判定 —— MasterHelper.exe 是学生端自保护组件，
+        // 会把学生机误报成「教师端+学生端」（学生端实测 22:59 截图复现）。
+        bool jyTeacher = Has(TargetCatalog.JiYuProcesses.Where(p => p.StartsWith("Teacher", StringComparison.OrdinalIgnoreCase)));
         bool jyStudent = Has(TargetCatalog.JiYuProcesses.Where(p => p.Contains("Student", StringComparison.OrdinalIgnoreCase)));
         bool jyAny = Has(TargetCatalog.JiYuProcesses);
         _stJiYu.Text = jyTeacher && jyStudent ? "极域：教师端+学生端"

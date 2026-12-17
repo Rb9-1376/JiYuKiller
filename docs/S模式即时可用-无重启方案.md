@@ -288,6 +288,17 @@ powershell -NoProfile -Command "$ExecutionContext.SessionState.LanguageMode"
 
 用法不变：`JiYuKiller-Live.bat` 双击打开，第 ② 页多了三个按钮（容器式窗口化 / 还原容器窗口 / 解开常见限制）。
 
+### v3.2.0 实战修正（2026-12-17，真学生机复测后回灌脚本）
+
+| 变化 | 说明 |
+|---|---|
+| **`Decode-Knock` 两处错误修正** | 旧写法把 `0x504C4345` 用在一个双字、`0x454C4350` 用在下一个双字 → 学生端口令解出乱码。真机实测正确算法是两把密钥作用在同一个 4 字节双字（等效 XOR `0x150F0F15`），步进 4 字节。已与主程序 `PasswordReader.cs` 同步 |
+| **`Read-JiYuPwd` 补注册表路径** | 增补 `SOFTWARE\TopDomain\e-Learning Class\Student`（含 Wow6432Node 与 V6.0 两族共 4 条）——`Knock1` 实际就在该键下（真机位于 `HKLM\SOFTWARE\WOW6432Node\TopDomain\e-Learning Class\Student`） |
+| 自检换真实回归 | `Test-JiYuKiller-Live.ps1` 的 `New-KnockBuffer` 同步新算法；C3 改为「真机实采 112 字节 Knock1 → 解出 123456」；仍 **103 通过 / 0 失败** |
+| 文件大小 | 68,957 字节（UTF-8 with BOM） |
+
+> 提醒：真实极域学生端会**周期轮换** `Knock1` 值，脚本/程序每次读取都解当前值，不存在固定口令。
+
 ---
 
 © 2026 **Rb9-1376** ｜ 仅供已授权的机房运维与教学测试环境使用

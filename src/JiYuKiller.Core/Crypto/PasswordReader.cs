@@ -8,7 +8,7 @@ namespace JiYuKiller.Core.Crypto;
 /// 极域教师端/学生端密码读取（注册表）。
 /// - 卸载密码：HKLM\SOFTWARE\TopDomain\e-Learning Class Standard\1.00\UninstallPasswd = "Passwd"+明文
 /// - 学生端口令：HKLM\SOFTWARE\TopDomain\e-Learning Class\Student\Knock（老版本 Knock1），
-///   每 4 字节双轮 XOR 0x504C4345→0x454C4350，解密后 buffer[0]=密码偏移（UTF-16LE）。
+///   每 4 字节双轮 XOR 0x50434C45→0x454C4350（同一双字，等效 0x150F0F15），解密后 buffer[0]=密码偏移（UTF-16LE）。
 /// </summary>
 public static class PasswordReader
 {
@@ -61,10 +61,13 @@ public static class PasswordReader
     {
         if (buffer.Length < 8) return "";
         var copy = (byte[])buffer.Clone();
-        for (int i = 0; i + 8 <= copy.Length; i += 8)
+        // 两个密钥作用在**同一个 4 字节双字**上（0x50434C45 ^ 0x454C4350 = 0x150F0F15）。
+        // 学生机 2026-12-17 实测两处旧缺陷：① 第二个密钥被异或到了下一个双字；② 第一个密钥写成了 0x504C4345（应为 0x50434C45）。
+        // 两者叠加使 Knock 学生端口令解出乱码（界面/命令行显示为 ???）。正确实现与自检里手算的 0x150F0F15 等价。
+        for (int i = 0; i + 4 <= copy.Length; i += 4)
         {
-            Xor4(copy, i, 0x504C4345);
-            Xor4(copy, i + 4, 0x454C4350);
+            Xor4(copy, i, 0x50434C45);
+            Xor4(copy, i, 0x454C4350);
         }
         int off = copy[0];
         if (off <= 0 || off + 2 > copy.Length) return "";

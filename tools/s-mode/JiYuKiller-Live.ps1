@@ -738,9 +738,11 @@ function Decode-Knock {
     param([byte[]]$Buffer)
     if (-not $Buffer -or $Buffer.Length -lt 8) { return '' }
     $copy = [byte[]]$Buffer.Clone()
-    for ($i = 0; $i + 8 -le $copy.Length; $i += 8) {
-        for ($j = 0; $j -lt 4; $j++) { $copy[$i + $j] = $copy[$i + $j] -bxor [byte]((0x504C4345 -shr (8 * $j)) -band 0xFF) }
-        for ($j = 0; $j -lt 4; $j++) { $copy[$i + 4 + $j] = $copy[$i + 4 + $j] -bxor [byte]((0x454C4350 -shr (8 * $j)) -band 0xFF) }
+    # 学生机 2026-12-17 实测修正：两个密钥都作用在同一个 4 字节双字上（0x50434C45 ^ 0x454C4350 = 0x150F0F15）。
+    # 旧写法把 0x504C4345 用在了第 i 个双字、0x454C4350 用在了第 i+4 字节的下一个双字 -> 解出乱码。
+    for ($i = 0; $i + 4 -le $copy.Length; $i += 4) {
+        for ($j = 0; $j -lt 4; $j++) { $copy[$i + $j] = $copy[$i + $j] -bxor [byte]((0x50434C45 -shr (8 * $j)) -band 0xFF) }
+        for ($j = 0; $j -lt 4; $j++) { $copy[$i + $j] = $copy[$i + $j] -bxor [byte]((0x454C4350 -shr (8 * $j)) -band 0xFF) }
     }
     $off = [int]$copy[0]
     if ($off -le 0 -or ($off + 2) -gt $copy.Length) { return '' }
@@ -763,7 +765,11 @@ function Read-JiYuPwd {
         'SOFTWARE\Mythware\e-Learning Class Standard\1.00',
         'SOFTWARE\Wow6432Node\Mythware\e-Learning Class Standard\1.00',
         'SOFTWARE\Mythware\e-Learning Class Standard\2.00',
-        'SOFTWARE\Mythware\ClassHub'
+        'SOFTWARE\Mythware\ClassHub',
+        'SOFTWARE\TopDomain\e-Learning Class\Student',
+        'SOFTWARE\Wow6432Node\TopDomain\e-Learning Class\Student',
+        'SOFTWARE\TopDomain\e-Learning Class V6.0\Student',
+        'SOFTWARE\Wow6432Node\TopDomain\e-Learning Class V6.0\Student'
     )
     $hits = @()
     foreach ($p in $paths) {

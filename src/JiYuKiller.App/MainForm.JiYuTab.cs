@@ -242,7 +242,8 @@ public partial class MainForm
         if (ips.Count == 0) return;
         var text = PromptText("发送消息", "要广播的消息内容：");
         if (string.IsNullOrEmpty(text)) return;
-        var pkt = JiYuPacket.BuildMessage(_teacherIpBox.Text.Trim(), text);
+        // 教师 IP 未填时用假教师端的兜底值（本机局域网 IP）；旧代码直接传空串 → BuildMessage 抛 FormatException 崩 UI。
+        var pkt = JiYuPacket.BuildMessage(_jy.TeacherIp, text);
         _jy.SendDmocBulk(ips, pkt);
         Log($"已向 {ips.Count} 台发送消息「{text}」");
     }
