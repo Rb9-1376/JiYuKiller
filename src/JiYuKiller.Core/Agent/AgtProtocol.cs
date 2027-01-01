@@ -11,6 +11,10 @@ namespace JiYuKiller.Core.Agent;
 public static class AgtProtocol
 {
     public const int DefaultPort = 9451;
+    /// <summary>UDP 自动发现端口：教师端小马启动后广播 JYKDISC1，控制面回 JYKACK1 &lt;port&gt;。</summary>
+    public const int DiscoveryPort = 9452;
+    public const string DiscoveryHello = "JYKDISC1";
+    public const string DiscoveryAck = "JYKACK1";
     public const int MaxFrame = 32 * 1024 * 1024;
 
     public static readonly JsonSerializerOptions Json = new()

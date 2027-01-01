@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using JiYuKiller.Core.Protocol;
 
@@ -139,6 +140,29 @@ public class JiYuScreenStream : IDisposable
             return ((IPEndPoint)s.LocalEndPoint!).Address.ToString();
         }
         catch { return "127.0.0.1"; }
+    }
+
+    /// <summary>
+    /// 判断 IP 是否属于本机网卡（或回环）。真机实测：StudentMain 会忽略「源 IP == 目标自身 IP」的 feature 8 观看请求，
+    /// 因此在本机观看本机时必须改走其它取景方式（本机桌面采集），跨机器观看才走 UMSP。
+    /// </summary>
+    public static bool IsLocalAddress(string ip)
+    {
+        if (!IPAddress.TryParse(ip, out var addr) || addr.AddressFamily != AddressFamily.InterNetwork) return false;
+        if (IPAddress.IsLoopback(addr)) return true;
+        try
+        {
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                {
+                    if (ua.Address.AddressFamily == AddressFamily.InterNetwork && ua.Address.Equals(addr)) return true;
+                }
+            }
+        }
+        catch { }
+        return false;
     }
 
     // ------------------------------------------------------------------ 连接 / 触发
@@ -308,7 +332,7 @@ public class JiYuScreenStream : IDisposable
             {
                 st = new FragState { Total = (int)total, Data = new byte[total], Seen = new byte[total] };
                 _fragments[seq] = st;
-                if (_fragments.Count > 6)
+                if (_fragments.Count > 4)
                 {
                     // 丢最旧的不完整帧（保留当前 seq）
                     uint victim = seq; bool found = false;

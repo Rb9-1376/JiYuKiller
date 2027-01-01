@@ -59,7 +59,9 @@ switch (cmd)
                 var parts = baseIp.TrimEnd('.').Split('.');
                 prefix = parts.Length >= 3 ? string.Join(".", parts.Take(3)) + "." : throw new FormatException("网段格式应为 192.168.1 或 192.168.1.0");
             }
-            var hosts = await LanScanner.ScanSubnetAsync(prefix, 1, 254, 128, progress: p => Console.WriteLine(p));
+            // 与 GUI 一致：带 UDP 心跳探测，便于在无界面的真机基准中覆盖同一条代码路径。
+            var probes = new Dictionary<int, byte[]> { [4705] = JiYuPacket.BuildMessRequest(1, prefix + "1", 1), [7000] = new byte[] { 0, 1 } };
+            var hosts = await LanScanner.ScanSubnetAsync(prefix, 1, 254, 128, probes, progress: p => Console.WriteLine(p));
             foreach (var h in hosts.OrderBy(x => BitConverter.ToUInt32(x.Ip.GetAddressBytes().Reverse().ToArray(), 0)))
                 Console.WriteLine($"{h.Ip,-15} {h.Mac,-18} {h.HostName,-20} {(h.Kind == HostKind.Teacher ? "★教师" : h.Kind == HostKind.Student ? "学生" : "未知")}");
             Console.WriteLine($"共 {hosts.Count} 台在线");
@@ -180,9 +182,21 @@ switch (cmd)
         catch (Exception ex) { Console.WriteLine("[FAIL] " + ex.Message); }
         break;
     }
+    case "assistant-read":
+        Console.WriteLine(AssistantPwdReset.TryReadRegistryPassword(out var storedPwd, out var realPwd, out var readMsg)
+            ? $"[OK] 已恢复密码={realPwd}；n={storedPwd}"
+            : $"[FAIL] {readMsg}；n={storedPwd}");
+        break;
+    case "assistant-set":
+        if (AssistantPwdReset.TrySetRegistryPassword(args.Length > 1 ? args[1] : AssistantPwdReset.DefaultPassword, out var setCipher, out var setMsg))
+            Console.WriteLine($"[OK] 密码已写入 {setMsg}");
+        else
+            Console.WriteLine($"[FAIL] {setMsg}");
+        break;
     case "assistant-reset":
-        AssistantPwdReset.ResetRegistry();
-        Console.WriteLine($"[OK] 机房助手密码已重置为 114514（n={AssistantPwdReset.ComputeResetHash()}）");
+        Console.WriteLine(AssistantPwdReset.ResetRegistry(out var resetCipher, out var resetMsg)
+            ? $"[OK] 已将机房助手密码写为114514（10.2兼容 DES 密文，n={resetCipher}）；{resetMsg}"
+            : $"[FAIL] {resetMsg}");
         break;
     case "os-repair":
     {
@@ -405,7 +419,9 @@ switch (cmd)
         Console.WriteLine("  JiYuKiller.Host agent-server         Agent控制面");
         Console.WriteLine("  JiYuKiller.Host agent-connect <ip>   被控端");
         Console.WriteLine("  JiYuKiller.Host lenovo-reset [目录] [密码]  联想密码重置");
-        Console.WriteLine("  JiYuKiller.Host assistant-reset      助手密码重置");
+        Console.WriteLine("  JiYuKiller.Host assistant-read       读取并解密机房助手真实用户密码");
+        Console.WriteLine("  JiYuKiller.Host assistant-set PWD    修改机房助手密码（写10.2兼容密文）");
+        Console.WriteLine("  JiYuKiller.Host assistant-reset      助手密码重置为114514");
         Console.WriteLine("  JiYuKiller.Host os-repair            SCLTK 系统恢复");
         Console.WriteLine("  JiYuKiller.Host teacher-vuln <ip> [cmd] [次数]  教师机盲打RCE");
         Console.WriteLine("  JiYuKiller.Host media-up <ip> <本地> <远程>   4806上传");

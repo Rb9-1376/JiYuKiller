@@ -37,6 +37,46 @@ public static class TargetCatalog
     };
 
     /// <summary>
+    /// v10.2 的桌面助手进程名是通用名 about.exe，不能把它加入 AssistantProcesses 按名查杀。
+    /// 仅当窗口标题或同目录的官方组件能够证明身份时，才把它识别为正在运行的机房小助手。
+    /// </summary>
+    public static bool IsAssistantGuiExecutable(string? fileName, string? windowTitle, Func<string, bool>? fileExists = null)
+    {
+        if (string.IsNullOrWhiteSpace(fileName) ||
+            !string.Equals(Path.GetFileName(fileName), "about.exe", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!string.IsNullOrWhiteSpace(windowTitle) &&
+            System.Text.RegularExpressions.Regex.IsMatch(windowTitle, @"(机房|课堂).{0,12}助手"))
+            return true;
+        try
+        {
+            string? dir = Path.GetDirectoryName(fileName);
+            if (string.IsNullOrEmpty(dir)) return false;
+            fileExists ??= File.Exists;
+            // 生产机实测：about.exe、set.exe、jfglzs.exe 同目录。两项同时在，降低同名误认。
+            return fileExists(Path.Combine(dir, "set.exe")) && fileExists(Path.Combine(dir, "jfglzs.exe"));
+        }
+        catch { return false; }
+    }
+
+    public static bool IsAssistantGuiRunning()
+    {
+        foreach (var p in Process.GetProcessesByName("about"))
+        {
+            using (p)
+            {
+                try
+                {
+                    string path = p.MainModule?.FileName ?? "";
+                    if (IsAssistantGuiExecutable(path, p.MainWindowTitle)) return true;
+                }
+                catch { /* 同名进程无权限读路径不应让状态刷新崩溃。 */ }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
     /// 机房小助手注册表清理清单（SCLTK reset_jfglzs_config，main.cpp:1652-1668；HKCU 相对路径）。
     /// 格式："…\Run\&lt;值名&gt;" = CurrentVersion\Run 键下要删的值名（自启动）；
     /// "Software\n" = Software 键下值 n（密码）；"Software\jfglzs" = 要删的子键树（配置）。

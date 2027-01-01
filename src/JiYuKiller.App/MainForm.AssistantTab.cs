@@ -1,15 +1,19 @@
-﻿using JiYuKiller.Core.Crypto;
+using JiYuKiller.Core.Crypto;
 using JiYuKiller.Core.Defense;
 
 namespace JiYuKiller.App;
 
-/// <summary>机房小助手页：临时密码速查、重置/清理、注册表残留一览。</summary>
+/// <summary>机房小助手页：临时密码速查、真实用户密码读取/修改/重置、注册表残留一览。</summary>
 public partial class MainForm
 {
     private DateTimePicker _asDate = null!;
     private TextBox _asAscii = null!;
     private ListView _asOut = null!;
     private ListView _asKeys = null!;
+    private TextBox _asPwdOut = null!;
+    private TextBox _asPwdDetail = null!;
+    private TextBox _asNewPwd = null!;
+    private TextBox _asDictPath = null!;
 
     private TabPage BuildAssistantTab()
     {
@@ -45,15 +49,40 @@ public partial class MainForm
         g1.Controls.Add(f1);
         CalcAssistantPwd();        // 进页面即按今天算好，不用先点按钮
 
-        var g2 = new GroupBox { Text = "账号接管（本机助手）", Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8) };
-        var f2 = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true };
-        f2.Controls.Add(B("重置助手用户密码（SHA256 114514+bfdshgs）", () => { AssistantPwdReset.ResetRegistry(); Log("助手用户密码已重置（SHA256 逻辑）"); }));
-        f2.Controls.Add(B("清理助手注册表残留", () => { AssistantPwdReset.ClearAssistantRegistry(); Log("助手注册表残留已清理"); }));
-        f2.Controls.Add(B("列出助手注册表键", ListAssistantKeys));
-        f2.Controls.Add(B("还原自启动项", () => { var r = ProcessDefender.RestoreAutostarts(); Log($"已还原 {r.Count} 条自启动"); }));
+        var g2 = new GroupBox { Text = "用户密码（本机机房管理助手 10.2 · 权威校验 HKLM\\SOFTWARE\\zz · HKCU\\Software\\n 仅候选缓存）", Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8) };
+        var f2 = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
+        var r1 = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 2) };
+        r1.Controls.Add(L("真实用户密码（zz 确认）："));
+        _asPwdOut = new TextBox { Width = 280, ReadOnly = true, BackColor = Color.FromArgb(232, 245, 233), Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Bold), Text = "（尚未读取）" };
+        r1.Controls.Add(_asPwdOut);
+        r1.Controls.Add(B("读取并校验当前密码", () => ReadAssistantRegistryPassword()));
+        var r2 = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 2) };
+        r2.Controls.Add(L("修改为自定义密码："));
+        _asNewPwd = new TextBox { Width = 210, Text = AssistantPwdReset.DefaultPassword };
+        r2.Controls.Add(_asNewPwd);
+        r2.Controls.Add(B("修改密码并写入 zz+n", () => SetAssistantRegistryPassword(_asNewPwd.Text, "修改为自定义密码")));
+        r2.Controls.Add(B("重置为 114514并写入 zz+n", () => SetAssistantRegistryPassword(AssistantPwdReset.DefaultPassword, "重置为 114514")));
+        var r3 = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 2) };
+        r3.Controls.Add(L("状态/zz/n："));
+        _asPwdDetail = new TextBox { Width = 920, ReadOnly = true, BackColor = Color.WhiteSmoke };
+        r3.Controls.Add(_asPwdDetail);
+        var r4 = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Margin = new Padding(0, 2, 0, 2) };
+        r4.Controls.Add(L("字典文件（可选，UTF-8 每行一个）："));
+        _asDictPath = new TextBox { Width = 320, Text = "" };
+        r4.Controls.Add(_asDictPath);
+        r4.Controls.Add(B("字典破解当前密码", CrackAssistantRegistryPassword));
+        var r5 = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Margin = new Padding(0, 2, 0, 2) };
+        r5.Controls.Add(B("清理缓存/残留（保留实际密码）", () => { AssistantPwdReset.ClearAssistantRegistry(); Log("助手缓存 n、配置及自启动残留已清理；权威 zz 保留"); ReadAssistantRegistryPassword(); }));
+        r5.Controls.Add(B("列出助手注册表键", ListAssistantKeys));
+        r5.Controls.Add(B("还原自启动项", () => { var r = ProcessDefender.RestoreAutostarts(); Log($"已还原 {r.Count} 条自启动"); }));
+        f2.Controls.Add(r1);
+        f2.Controls.Add(r2);
+        f2.Controls.Add(r3);
+        f2.Controls.Add(r4);
+        f2.Controls.Add(r5);
         g2.Controls.Add(f2);
 
-        var g3 = new GroupBox { Text = "助手在注册表中的关键键值（HKCU\\Software\\n = 用户密码哈希；Run 键自启动）", Dock = DockStyle.Fill, Padding = new Padding(8) };
+        var g3 = new GroupBox { Text = "助手关键注册表值（zz = DES 密文的截短 MD5，决定退出校验；n = 可逆 DES 密文候选；Run = 自启动）", Dock = DockStyle.Fill, Padding = new Padding(8) };
         _asKeys = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, Font = new Font("Consolas", 9.5F) };
         _asKeys.Columns.Add("注册表路径", 640); _asKeys.Columns.Add("存在", 80); _asKeys.Columns.Add("值", 260);
         g3.Controls.Add(_asKeys);
@@ -62,6 +91,7 @@ public partial class MainForm
         page.Controls.Add(g2);
         page.Controls.Add(g1);
         ListAssistantKeys();
+        ReadAssistantRegistryPassword();
         return page;
     }
 
@@ -91,6 +121,8 @@ public partial class MainForm
     private void ListAssistantKeys()
     {
         _asKeys.Items.Clear();
+        if (AssistantPwdReset.TryReadVerifier(out var verifier, out _))
+            _asKeys.Items.Add(new ListViewItem(new[] { @"HKLM\SOFTWARE(64位) 值 zz", "是", verifier }));
         foreach (var p in TargetCatalog.AssistantRegPaths)
         {
             bool exists = false; string val = "";
@@ -113,5 +145,39 @@ public partial class MainForm
             _asKeys.Items.Add(new ListViewItem(new[] { p, exists ? "是" : "否", val }));
         }
         Log($"助手注册表键检查完成（{TargetCatalog.AssistantRegPaths.Length} 项）");
+    }
+
+    /// <summary>只读 zz/n：只有 n 的 DES 解密候选通过 zz 校验才确认为当前真实密码；陈旧缓存如实报告。</summary>
+    private void ReadAssistantRegistryPassword()
+    {
+        bool ok = AssistantPwdReset.TryReadRegistryPassword(out _, out var password, out var message);
+        _asPwdOut.Text = ok ? password : "未确认（见状态）";
+        _asPwdDetail.Text = message;
+        Log($"[助手密码] {(ok ? $"读取并校验成功，真实用户密码为：{password}" : "读取未确认：" + message)}");
+    }
+
+    private void CrackAssistantRegistryPassword()
+    {
+        var path = _asDictPath.Text.Trim();
+        if (path.Length >= 2 && path[0] == '"' && path[^1] == '"') path = path[1..^1];
+        bool ok = AssistantPwdReset.TryCrackRegistryPassword(path.Length == 0 ? null : path, out var password, out var message);
+        _asPwdOut.Text = ok ? password : "未命中（见状态）";
+        _asPwdDetail.Text = message;
+        Log($"[助手密码] {(ok ? $"字典破解成功，当前真实密码为：{password}" : "字典破解未命中：" + message)}");
+    }
+
+    /// <summary>写权威 zz 与候选缓存 n 并回读确认；不是 UI 验收，提示重新打开助手在退出框实测。</summary>
+    private void SetAssistantRegistryPassword(string newPassword, string action)
+    {
+        if (!AssistantPwdReset.TrySetRegistryPassword(newPassword, out var cipher, out var message))
+        {
+            _asPwdDetail.Text = message;
+            Log($"[助手密码] {action}失败：{message}");
+            return;
+        }
+        _asPwdOut.Text = newPassword;
+        _asPwdDetail.Text = message;
+        Log($"[助手密码] {action}写入完成：{message}");
+        ListAssistantKeys();
     }
 }

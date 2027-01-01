@@ -57,3 +57,19 @@ tools/showexeicon.exe
 tools/__pycache__/
 _work/
 tools/ext/
+
+# ── v3.4.1+ 发布附件只走 GitHub Releases，不把单文件二进制重复塞进 Git ──
+# 校验清单（RELEASE-NOTES / SHA256SUMS）仍由根 release/ 目录与 Release 附件提供。
+release/v3.4.1/
+release/v3.5.0/
+release/v3.5.1/
+release/v3.6.0/
+release/v3.6.1/
+release/v3.7.0/
+release/v3.7.1/
+
+# 根目录抓包/协议调试样本（本地工具产物，不是源码）
+/*.bin
+
+# 独立媒体交付目录（成片、HTML、封面等，可由工程重新生成）
+/video/

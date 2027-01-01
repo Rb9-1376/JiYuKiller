@@ -256,7 +256,9 @@ public partial class MainForm
             : "极域：未运行";
         _stJiYu.ForeColor = jyAny ? Color.FromArgb(0, 110, 60) : Color.DimGray;
 
-        bool asst = Has(TargetCatalog.AssistantProcesses);
+        // v3.7.1：真机 10.2 的桌面助手是 about.exe；只按名字清单判断会把已运行时状态误报为未运行。
+        // 身份校验放在 TargetCatalog，避免把任意同名进程当成助手或加入按名查杀清单。
+        bool asst = Has(TargetCatalog.AssistantProcesses) || TargetCatalog.IsAssistantGuiRunning();
         _stAssistant.Text = asst ? "机房小助手：运行中" : "机房小助手：未运行";
         _stAssistant.ForeColor = asst ? Color.FromArgb(180, 90, 0) : Color.DimGray;
 

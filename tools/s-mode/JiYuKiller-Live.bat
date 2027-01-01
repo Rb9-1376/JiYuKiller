@@ -17,7 +17,7 @@ if errorlevel 1 (
 )
 
 rem ---- 2) run the live tool (GUI by default) ----
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "& { ='1'; & '%PS1%' %* }"
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%PS1%" %*
 set RC=%ERRORLEVEL%
 
 if not "%RC%"=="0" (

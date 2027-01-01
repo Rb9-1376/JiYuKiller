@@ -102,7 +102,7 @@ public partial class MainForm
         top.Controls.Add(B("计算五种临时密码", CalcJfPwd));
         top.Controls.Add(B("反解 v4 → 末位字符", ReverseJf));
         top.Controls.Add(B("生成本月密码表", FillJfMonth));
-        top.Controls.Add(B("重置助手用户密码", () => { AssistantPwdReset.ResetRegistry(); Log("助手用户密码已重置（SHA256 114514+bfdshgs）"); }));
+        top.Controls.Add(B("重置助手密码为114514（写权威 zz 与缓存 n）", () => SetAssistantRegistryPassword(AssistantPwdReset.DefaultPassword, "重置为 114514")));
         top.Controls.Add(B("清理助手注册表残留", () => { AssistantPwdReset.ClearAssistantRegistry(); Log("助手注册表残留已清理"); }));
 
         var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };

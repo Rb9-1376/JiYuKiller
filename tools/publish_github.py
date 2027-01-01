@@ -89,32 +89,36 @@ def create_repo():
 
 
 def release():
-    ver = os.environ.get("JYK_VERSION", "3.2.0").strip()
+    ver = os.environ.get("JYK_VERSION", "3.7.1").strip()
     tag = f"v{ver}"
     notes = ROOT / "release" / f"RELEASE-NOTES-{tag}.md"
     if not notes.exists():
-        notes = ROOT / "release" / "RELEASE-NOTES-v3.2.0.md"
-    body = notes.read_text(encoding="utf-8") if notes.exists() else f"JiYuKiller {tag} 测试版"
+        sys.exit(f"找不到正式版发布说明：{notes}")
+    body = notes.read_text(encoding="utf-8")
     payload = {
         "tag_name": tag,
         "target_commitish": "main",
-        "name": f"JiYuKiller {tag} —— 测试版（Beta）",
+        "name": f"JiYuKiller {tag} 正式版",
         "body": body,
         "draft": False,
-        "prerelease": True,
+        "prerelease": False,
     }
     code, d = call("POST", f"{API}/repos/{OWNER}/{REPO}/releases", payload)
     if code not in (200, 201):
-        # 已存在则复用
+        # 已存在则更新标题、说明和正式版标记，不重复创建。
         code2, ex = call("GET", f"{API}/repos/{OWNER}/{REPO}/releases/tags/{tag}")
         if code2 == 200:
-            d = ex
-            print(f"[=] Release 已存在，复用：{d.get('html_url')}")
+            pc, d = call("PATCH", f"{API}/repos/{OWNER}/{REPO}/releases/{ex['id']}", {
+                "name": payload["name"], "body": body, "prerelease": False, "draft": False,
+            })
+            if pc != 200:
+                sys.exit(f"更新 Release 失败：{pc} {d}")
+            print(f"[OK] Release 已更新为正式版：{d.get('html_url')}")
         else:
             print(f"[FAIL] 创建 Release 失败 {code}: {d}")
             return
     else:
-        print(f"[OK] Release 已创建（pre-release）：{d.get('html_url')}")
+        print(f"[OK] Release 已创建（正式版）：{d.get('html_url')}")
 
     rid = d["id"]
     rel_dir = ROOT / "release" / tag
@@ -134,21 +138,23 @@ def release():
           ".ps1": "text/plain; charset=utf-8", ".bat": "text/plain; charset=utf-8"}
 
     for a in assets:
-        # 校验和文件内容每次都会变：先删旧再传，避免"已存在跳过"
-        if a.name == "SHA256SUMS.txt" and a.name in existing:
-            call("DELETE", f"{API}/repos/{OWNER}/{REPO}/releases/assets/{existing[a.name]['id']}")
-            print("[=] 已移除旧的 SHA256SUMS.txt，准备重传")
-            existing.pop(a.name, None)
         if a.name in existing:
-            print(f"[=] 附件已存在，跳过：{a.name}")
-            continue
+            old = existing[a.name]
+            # 同大小视为已上传完成；清单/说明/哈希文件始终刷新，二进制不同则替换。
+            if a.name not in {"SHA256SUMS.txt", f"RELEASE-NOTES-{tag}.md"} and old.get("size") == a.stat().st_size:
+                print(f"[=] 附件已存在且大小一致：{a.name}")
+                continue
+            dc, _ = call("DELETE", f"{API}/repos/{OWNER}/{REPO}/releases/assets/{old['id']}")
+            if dc not in (200, 204):
+                sys.exit(f"无法替换旧附件 {a.name}: HTTP {dc}")
+            print(f"[=] 已移除旧附件：{a.name}")
         url = f"https://uploads.github.com/repos/{OWNER}/{REPO}/releases/{rid}/assets?name={a.name}"
         ctype = CT.get(a.suffix.lower(), "text/plain")
         code, up = call("POST", url, raw=a.read_bytes(), ctype=ctype)
         if code in (200, 201):
             print(f"[OK] 上传：{up.get('name')} ({up.get('size'):,} B) -> {up.get('browser_download_url')}")
         else:
-            print(f"[FAIL] 上传失败 {code}: {a.name} {up}")
+            sys.exit(f"[FAIL] 上传失败 {code}: {a.name} {up}")
 
 
 def prune_assets():

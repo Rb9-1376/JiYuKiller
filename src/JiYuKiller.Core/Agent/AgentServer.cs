@@ -196,16 +196,21 @@ public class AgentServer : IDisposable
 {
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _cts = new();
+    private UdpClient? _discovery;
+    private Thread? _discoveryThread;
     private long _seq;
     private Task? _loop;
 
     public Dictionary<long, AgentSession> Sessions { get; } = new();
+    /// <summary>控制面 TCP 端口（构造时传入，Start 后实际监听同一端口）。</summary>
+    public int Port { get; }
     public event Action<AgentSession>? OnOnline;
     public event Action<AgentSession>? OnOffline;
     public event Action<string>? OnLog;
 
     public AgentServer(int port = AgtProtocol.DefaultPort)
     {
+        Port = port;
         _listener = new TcpListener(IPAddress.Any, port);
     }
 
@@ -213,7 +218,45 @@ public class AgentServer : IDisposable
     {
         _listener.Start();
         _loop = Task.Run(AcceptLoop);
-        OnLog?.Invoke($"Agent 服务端启动 :{((IPEndPoint)_listener.LocalEndpoint).Port}");
+        int actualPort = ((IPEndPoint)_listener.LocalEndpoint).Port;
+        OnLog?.Invoke($"Agent 服务端启动 :{actualPort}");
+        // UDP 发现应答：只对局域网内广播的 JYKDISC1 回一个端口号，不执行任何指令、不回传敏感信息。
+        try
+        {
+            var udp = new UdpClient();
+            udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+            udp.Client.Bind(new IPEndPoint(IPAddress.Any, AgtProtocol.DiscoveryPort));
+            udp.EnableBroadcast = true;
+            _discovery = udp;
+            _discoveryThread = new Thread(() => DiscoveryLoop(udp, actualPort)) { IsBackground = true, Name = "agt-discovery" };
+            _discoveryThread.Start();
+            OnLog?.Invoke($"Agent 自动发现已开启 UDP :{AgtProtocol.DiscoveryPort}（只应答 {AgtProtocol.DiscoveryHello} 广播）");
+        }
+        catch (Exception ex)
+        {
+            OnLog?.Invoke($"UDP 发现端口 {AgtProtocol.DiscoveryPort} 未监听：{ex.Message}（被动端仍可用局域网扫描回连）");
+            try { _discovery?.Dispose(); } catch { }
+            _discovery = null;
+        }
+    }
+
+    private void DiscoveryLoop(UdpClient udp, int tcpPort)
+    {
+        while (!_cts.IsCancellationRequested)
+        {
+            try
+            {
+                var ep = new IPEndPoint(IPAddress.Any, 0);
+                var data = udp.Receive(ref ep);
+                var text = System.Text.Encoding.ASCII.GetString(data);
+                if (!text.StartsWith(AgtProtocol.DiscoveryHello, StringComparison.Ordinal)) continue;
+                var reply = System.Text.Encoding.ASCII.GetBytes($"{AgtProtocol.DiscoveryAck} {tcpPort}");
+                udp.Send(reply, reply.Length, ep);
+            }
+            catch (ObjectDisposedException) { break; }
+            catch (SocketException) { if (_cts.IsCancellationRequested) break; }
+            catch (Exception) { if (_cts.IsCancellationRequested) break; }
+        }
     }
 
     private async Task AcceptLoop()
@@ -253,6 +296,8 @@ public class AgentServer : IDisposable
     public void Dispose()
     {
         _cts.Cancel();
+        try { _discovery?.Dispose(); } catch { }
+        _discovery = null;
         foreach (var s in Sessions.Values) s.Close();
         _listener.Stop();
         _cts.Dispose();

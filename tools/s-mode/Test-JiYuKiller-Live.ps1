@@ -47,9 +47,34 @@ Check 'A2 脚本可作为库加载' ($true)
 
 foreach ($fn in @('Get-JfglzsSet', 'Decode-Knock', 'New-DmocPacket', 'New-BlackScreenPacket', 'New-NancPacket',
         'Invoke-LanScan', 'Expand-TargetSpec', 'Get-SModeState', 'Invoke-KillTargets', 'Clear-TargetAutostart',
-        'Set-HostsBlock', 'Send-UdpPacket', 'Invoke-JiYuCmd', 'ConvertTo-Base7', 'Get-MachineAscii', 'Show-LiveGui')) {
+        'Set-HostsBlock', 'Send-UdpPacket', 'Invoke-JiYuCmd', 'ConvertTo-Base7', 'Get-MachineAscii', 'Show-LiveGui',
+        'ConvertTo-JykAssistantCipher', 'ConvertFrom-JykAssistantCipher', 'Get-JykAssistantDigest', 'Get-JykAssistantPassword',
+        'Set-JykAssistantPassword', 'Test-JykAssistantIdentity')) {
     Check ("A3 函数存在：" + $fn) ($null -ne (Get-Command -Name $fn -CommandType Function -ErrorAction SilentlyContinue))
 }
+
+Section 'A4. v3.7.1 主程序/S 模式版本和真实密码能力'
+Check 'A4 版本号均与主程序对齐为 3.7.1' ($script:Version -eq '3.7.1') $script:Version
+$vec = @(
+    @('admin123', 'Z5I6c2GTGrTzO1IWnd6Tsg==', '26173deec197e3041255'),
+    @('JyK2026!', 'Trf3RJPMsPjQMzLTpzxDFA==', '84a10b02ab595853b309'),
+    @('114514', 'LN9dhgwoq+s=', '5944217e9577a0857d4a'),
+    @('TestPass987', 'bBoTxJ7F6WcjJ81pbyg56g==', '2ace9a675fd5512c7576'),
+    @('Seal370!', 'q0l7zONHTMMC8prOJtdQCA==', '405f7fbe642458748060')
+)
+foreach ($v in $vec) {
+    $cipher = ConvertTo-JykAssistantCipher $v[0]
+    Check ("A4 DES 信封向量 " + $v[0]) ($cipher -ceq $v[1]) $cipher
+    $dig = Get-JykAssistantDigest $v[0]
+    Check ("A4 权威 zz 摘要 " + $v[0]) ($dig -ceq $v[2]) $dig
+    $plain = ConvertFrom-JykAssistantCipher $cipher
+    Check ("A4 回解候选 " + $v[0]) ($plain -ceq $v[0]) ([string]$plain)
+}
+Check 'A4 非标准/含空白/篡改的 n 不当成有效密文' ($null -eq (ConvertFrom-JykAssistantCipher 'LN9dhgwoq+s= ') -and $null -eq (ConvertFrom-JykAssistantCipher 'LN9dhgwoq+s!') -and $null -eq (ConvertFrom-JykAssistantCipher 'AAAA'))
+Check 'A4 口令长度/字符集校验镜像主程序' ((Test-JykAssistantPasswordText 'abcde') -ne '' -and (Test-JykAssistantPasswordText 'abcdef') -eq '' -and (Test-JykAssistantPasswordText 'abc中文') -ne '')
+$dry = Set-JykAssistantPassword -Password 'Seal370!' -DryRun
+Check 'A4 DryRun 生成可写回 n/zz 且不写注册表' ($dry.Success -and $dry.DryRun -and $dry.Cipher -ceq 'q0l7zONHTMMC8prOJtdQCA==' -and $dry.Digest -ceq '405f7fbe642458748060')
+Check 'A4 about.exe 身份识别不误认普通同名进程' ((Test-JykAssistantIdentity -Name 'about' -Path 'C:\Tools\about.exe' -Title 'About') -eq $false -and (Test-JykAssistantIdentity -Name 'about' -Path 'C:\j79953885\about.exe' -Title '学生机房管理助手v10.2') -and (Test-JykAssistantIdentity -Name 'jfglzs') -and -not (Test-JykAssistantIdentity -Name 'about' -Path 'C:\Windows\about.exe'))
 
 # ══════════════════════════════════════════════════════════════
 Section 'B. 机房小助手临时密码（与主程序 C# 基准一致）'
@@ -112,7 +137,7 @@ Section 'D. 极域协议包（逐字段）'
 $T = '192.168.1.10'
 $pk = New-DmocPacket -CmdId 0x14 -TeacherIp $T -Countdown 0 -Force
 $magic = [System.Text.Encoding]::ASCII.GetString($pk, 0, 4)
-Check 'D1 关机包长度 554' ($pk.Length -eq 554) $pk.Length
+Check 'D1 关机包长度 582（554B 正文 + 28B 头）' ($pk.Length -eq 582) $pk.Length
 Check 'D2 magic = DMOC' ($magic -eq 'DMOC') $magic
 Check 'D3 @8 bodyLen = 0x22A' ([BitConverter]::ToUInt32($pk, 8) -eq 0x22A) ([BitConverter]::ToUInt32($pk, 8))
 Check 'D4 @28 教师源端口 = 20000' ([BitConverter]::ToUInt32($pk, 28) -eq 20000) ([BitConverter]::ToUInt32($pk, 28))
@@ -126,14 +151,18 @@ $pk2 = New-DmocPacket -CmdId 0x14 -TeacherIp $T -Force
 Check 'D10 GUID 段非全零（每次随机）' (@($pk2[12..27] | Where-Object { $_ -ne 0 }).Count -gt 0)
 
 $pm = New-DmocPacket -CmdId 0x05 -TeacherIp $T -Text '测试'
-Check 'D11 消息包长度 926' ($pm.Length -eq 926) $pm.Length
+Check 'D11 消息包长度 954（926B 正文 + 28B 头）' ($pm.Length -eq 954) $pm.Length
+Check 'D11b 消息包 @8 声明正文长度 0x39E' ([BitConverter]::ToUInt32($pm, 8) -eq 0x39E)
 Check 'D12 消息包 @52 = 0x05' ([BitConverter]::ToUInt32($pm, 52) -eq 0x05)
 Check 'D13 消息包 @56 起 UTF-16 文本' ([System.Text.Encoding]::Unicode.GetString($pm, 56, 4) -eq '测试') ([System.Text.Encoding]::Unicode.GetString($pm, 56, 4))
 
-$pr = New-DmocPacket -CmdId 0x0F -TeacherIp $T -Text 'C:\Windows\notepad.exe'
-Check 'D14 远程运行包长度 878' ($pr.Length -eq 878) $pr.Length
+$pr = New-DmocPacket -CmdId 0x0F -TeacherIp $T -Text 'C:\Windows\System32\cmd.exe' -Arguments '/c hostname'
+Check 'D14 远程运行包长度 906（878B 正文 + 28B 头）' ($pr.Length -eq 906) $pr.Length
+Check 'D14b 远程运行 @8 声明正文长度 0x36E' ([BitConverter]::ToUInt32($pr, 8) -eq 0x36E)
 Check 'D15 远程运行 @52 = 0x0F' ([BitConverter]::ToUInt32($pr, 52) -eq 0x0F)
-Check 'D16 远程运行 @60 起命令路径' (([System.Text.Encoding]::Unicode.GetString($pr, 60, 20)).TrimEnd([char]0) -eq 'C:\Windows') (([System.Text.Encoding]::Unicode.GetString($pr, 60, 20)))
+Check 'D16 远程运行 @60 起命令路径' (([System.Text.Encoding]::Unicode.GetString($pr, 60, 58)).TrimEnd([char]0) -eq 'C:\Windows\System32\cmd.exe') (([System.Text.Encoding]::Unicode.GetString($pr, 60, 58)))
+Check 'D16b 远程运行 @572 起参数' (([System.Text.Encoding]::Unicode.GetString($pr, 572, 24)).TrimEnd([char]0) -eq '/c hostname') (([System.Text.Encoding]::Unicode.GetString($pr, 572, 24)))
+Check 'D16c 远程运行 @892/@896 尾哨兵均为 1' (([BitConverter]::ToUInt32($pr, 892) -eq 1) -and ([BitConverter]::ToUInt32($pr, 896) -eq 1))
 
 $bl = New-BlackScreenPacket -TeacherIp $T
 Check 'D17 黑屏包长度 55' ($bl.Length -eq 55)

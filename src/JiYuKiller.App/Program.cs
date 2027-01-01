@@ -48,6 +48,17 @@ static class Program
             }
         }
 
+        // 本机观看回退自测（v3.4.1）：JiYuKiller.App.exe --prove-selfview <本机IP> <输出 PNG>
+        for (int i = 0; i < args.Length - 2; i++)
+        {
+            if (string.Equals(args[i], "--prove-selfview", StringComparison.OrdinalIgnoreCase))
+            {
+                try { Environment.ExitCode = SelfViewProof.Run(args[i + 1], args[i + 2]); }
+                catch (Exception ex) { Console.WriteLine("[FAIL] " + ex); Environment.ExitCode = 2; }
+                return;
+            }
+        }
+
         MainForm.CmdArgs = args;
 
         // 自测/截图/命令行场景不弹授权声明；正常启动必须通过授权确认

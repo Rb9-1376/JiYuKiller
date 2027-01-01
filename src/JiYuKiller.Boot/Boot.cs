@@ -17,7 +17,7 @@ namespace JiYuKiller.Boot
     internal static class B
     {
         public const string AppName = "JiYuKiller 机房工具箱";
-    public const string Version = "3.3.0";
+    public const string Version = "3.7.1";
         public const string PayloadRes = "payload.zip";
         public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\JiYuKiller";
 
@@ -27,6 +27,19 @@ namespace JiYuKiller.Boot
             get
             {
 #if SETUP
+                return true;
+#else
+                return false;
+#endif
+            }
+        }
+
+        /// <summary>带独立 .NET 运行时的离线全量便携版（csc /define:SELFCONTENT）。</summary>
+        public static bool IsSelfContainedBuild
+        {
+            get
+            {
+#if SELFCONTENT
                 return true;
 #else
                 return false;
@@ -115,6 +128,19 @@ namespace JiYuKiller.Boot
 
         public static bool Launch(string baseDir, string dllRelPath, string[] extraArgs)
         {
+#if SELFCONTENT
+            // 全量便携版释放的是带独立运行时的单文件 App / Agent / Host。
+            // 不查找机器上的 dotnet.exe，也不共用普通版的释放目录。
+            string bundledExe = Path.Combine(baseDir, Path.ChangeExtension(dllRelPath, ".exe"));
+            if (IsSelfContainedBuild && File.Exists(bundledExe))
+            {
+                var fullPsi = new ProcessStartInfo(bundledExe, ArgsToString(extraArgs));
+                fullPsi.WorkingDirectory = Path.GetDirectoryName(bundledExe);
+                fullPsi.UseShellExecute = false;
+                Process.Start(fullPsi);
+                return true;
+            }
+#endif
             string dotnet = FindDotnet();
             if (dotnet == null)
             {
@@ -137,6 +163,9 @@ namespace JiYuKiller.Boot
             var psi = new ProcessStartInfo(dotnet, Q(dll) + ArgsToString(extraArgs));
             psi.WorkingDirectory = Path.GetDirectoryName(dll);
             psi.UseShellExecute = false;
+            // v3.4.1：dotnet.exe 是控制台宿主，若不置 CreateNoWindow，用户双击便携版后会先冒出两个黑窗
+            // （引导器 cmd + dotnet 宿主控制台）。这里用 CREATE_NO_WINDOW 启动，只保留 WinForms 主界面。
+            psi.CreateNoWindow = true;
             Process.Start(psi);
             return true;
         }
@@ -190,11 +219,19 @@ namespace JiYuKiller.Boot
 
         public static string PortableDir()
         {
+            string edition = Version;
+#if SELFCONTENT
+#if X64
+            edition += "-full-x64";
+#else
+            edition += "-full-x86";
+#endif
+#endif
             string env = Environment.GetEnvironmentVariable("JYK_DATA_DIR");
-            if (!string.IsNullOrEmpty(env)) return Path.Combine(env, "app\\" + Version);
+            if (!string.IsNullOrEmpty(env)) return Path.Combine(env, "app\\" + edition);
 
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                @"JiYuKiller\app\" + Version);
+                @"JiYuKiller\app\" + edition);
         }
 
         // ── 三种模式 ──────────────────────────────────────────────

@@ -59,6 +59,9 @@ public class RemoteViewForm : Form
         catch (Exception ex) { Log($"帧数据错误：{ex.Message}"); }
     }
 
+    /// <summary>显示一张位图（本机桌面预览用；ShowImage 会 Clone 接管并释放传入对象）。</summary>
+    public void ShowBitmap(Bitmap bmp) => ShowImage(bmp);
+
     // ---------- H.264（UMSP 真实桌面流为 H.264 Annex-B，每条记录一个访问单元）→ Media Foundation 解码 ----------
     private H264MftDecoder? _h264Dec;
     private readonly object _h264Lock = new();

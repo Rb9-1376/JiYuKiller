@@ -29,12 +29,11 @@ public partial class MainForm
         }));
 
         // 机房小助手
-        flow.Controls.Add(Box("机房小助手 —— 密码重置与残留清理", new Control[]
+        flow.Controls.Add(Box("机房小助手 —— 密码读取/修改/重置（本机 10.2：HKLM\\SOFTWARE\\zz 为权威校验值，n 为候选缓存）", new Control[]
         {
-            Btn("重置助手密码（SHA256(114514+bfdshgs) 写 HKCU\\Software\\n）", () =>
+            Btn("重置助手密码为114514（写权威 zz 与缓存 n）", () =>
             {
-                AssistantPwdReset.ResetRegistry();
-                Log($"[助手] 密码已重置为 114514（哈希 {AssistantPwdReset.ComputeResetHash()}）");
+                SetAssistantRegistryPassword(AssistantPwdReset.DefaultPassword, "重置为 114514");
             }),
             Btn("清理助手注册表残留（n/jfglzs/8 个 Run 键）", () =>
             {

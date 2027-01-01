@@ -17,13 +17,14 @@
   <ItemGroup>
     <!-- 图标也作为资源嵌入，供窗体 / 托盘显式加载（用 dotnet 主机启动时进程图标是 dotnet.exe） -->
     <EmbeddedResource Include="..\..\assets\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Resources\jya.exe" LogicalName="jya.exe" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\JiYuKiller.Core\JiYuKiller.Core.csproj" />
   </ItemGroup>
 
-  <!-- 内置图文手册：Markdown + 13 张界面截图，打包进 exe，帮助窗口不依赖外部文件 -->
+  <!-- 内置图文手册：Markdown + 实测截图，打包进 exe，帮助窗口不依赖外部文件 -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\docs\使用手册-图文版.md" LogicalName="manual.md" />
     <EmbeddedResource Include="..\..\docs\img\tab0.png" LogicalName="img.tab0.png" />
@@ -39,6 +40,38 @@
     <EmbeddedResource Include="..\..\docs\img\tab10.png" LogicalName="img.tab10.png" />
     <EmbeddedResource Include="..\..\docs\img\tab11.png" LogicalName="img.tab11.png" />
     <EmbeddedResource Include="..\..\docs\img\tab12.png" LogicalName="img.tab12.png" />
+    <!-- v3.5.1：独立帮助窗口嵌入真机实测图（LAN 扫描、教师机远控、真屏幕/广播闭环） -->
+    <EmbeddedResource Include="..\..\docs\img\v3.5.0-agent-online.png" LogicalName="img.v3.5.0-agent-online.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.0-student-monitor-teacher.png" LogicalName="img.v3.5.0-student-monitor-teacher.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.0-student-monitor-msg.png" LogicalName="img.v3.5.0-student-monitor-msg.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.0-student-monitor-after-close.png" LogicalName="img.v3.5.0-student-monitor-after-close.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.0-teacher-broadcast.png" LogicalName="img.v3.5.0-teacher-broadcast.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.0-view-proof.png" LogicalName="img.v3.5.0-view-proof.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.1-lan.png" LogicalName="img.v3.5.1-lan.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.1-main.png" LogicalName="img.v3.5.1-main.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.1-remote-cmd.png" LogicalName="img.v3.5.1-remote-cmd.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.5.1-whoami.png" LogicalName="img.v3.5.1-whoami.png" />
+    <!-- v3.6.0：独立帮助嵌入最终版假教师 GUI 回跑、命令和原生 Toast 成功证据 -->
+    <EmbeddedResource Include="..\..\docs\img\v3.6.0-gui-layout-proof.png" LogicalName="img.v3.6.0-gui-layout-proof.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.0-sniff-proof.png" LogicalName="img.v3.6.0-sniff-proof.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.0-gui-command-proof.png" LogicalName="img.v3.6.0-gui-command-proof.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.0-gui-broadcast-proof.png" LogicalName="img.v3.6.0-gui-broadcast-proof.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.0-dmoc-toast-proof.png" LogicalName="img.v3.6.0-dmoc-toast-proof.png" />
+    <!-- v3.6.1：学生视角典型成功案例（重新上线、连续看屏、三条远程命令、课堂广播及关闭） -->
+    <EmbeddedResource Include="..\..\docs\img\v3.6.1-agent-online-case.png" LogicalName="img.v3.6.1-agent-online-case.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.1-agent-live-start.png" LogicalName="img.v3.6.1-agent-live-start.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.1-agent-live-view.png" LogicalName="img.v3.6.1-agent-live-view.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.1-agent-broadcast-view.png" LogicalName="img.v3.6.1-agent-broadcast-view.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.1-agent-teacher-card.png" LogicalName="img.v3.6.1-agent-teacher-card.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.1-agent-final-log.png" LogicalName="img.v3.6.1-agent-final-log.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.6.1-agent-teacher-after-close.png" LogicalName="img.v3.6.1-agent-teacher-after-close.png" />
+    <!-- v3.7.0：真实用户密码校验收敛到 HKLM\SOFTWARE\zz；最终发布候选包实测读、改、重置 -->
+    <EmbeddedResource Include="..\..\docs\img\v3.7.0-assistant-read-114514.png" LogicalName="img.v3.7.0-assistant-read-114514.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.7.0-assistant-set-custom.png" LogicalName="img.v3.7.0-assistant-set-custom.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.7.0-assistant-custom-typed.png" LogicalName="img.v3.7.0-assistant-custom-typed.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.7.0-assistant-custom-accepted.png" LogicalName="img.v3.7.0-assistant-custom-accepted.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.7.0-assistant-reset-114514.png" LogicalName="img.v3.7.0-assistant-reset-114514.png" />
+    <EmbeddedResource Include="..\..\docs\img\v3.7.0-assistant-reset-accepted.png" LogicalName="img.v3.7.0-assistant-reset-accepted.png" />
   </ItemGroup>
 
 </Project>

@@ -18,7 +18,7 @@ public partial class MainForm : Form
     private static readonly Color NavSelected = Color.FromArgb(0, 120, 212);
     private static readonly Color NavNormal = Color.FromArgb(246, 249, 252);
 
-    public const string AppTitle = "JiYuKiller 机房工具箱 v3.3 —— 反极域 · 密码 · 扫描 · 远控";
+    public static readonly string AppTitle = "JiYuKiller 机房工具箱 v" + (System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "3.7.1") + " —— 反极域 · 密码 · 扫描 · 远控";
     public const string AuthorName = "Rb9-1376";
 
     /// <summary>命令行参数（--tab N / --snapshot path），用于界面自检与调试。</summary>
@@ -72,6 +72,7 @@ public partial class MainForm : Form
         AddPage(BuildMythTab());         // ⑦
         AddPage(BuildLenovoTab());       // ⑧
         AddPage(BuildTeacherVulnTab());  // ⑨
+        AddPage(BuildTeacherCtrlTab());  // 教师机远控：内嵌 jya.exe 代理 + 实时屏幕/命令/广播
         AddPage(BuildDademainTab());     // ⑩
         AddPage(BuildAgentTab());        // ⑪
         AddPage(BuildToolboxTab());      // ⑫
@@ -452,8 +453,9 @@ public partial class MainForm : Form
     private async Task StartScan()
     {
         StopScan();
-        _scanCts = new CancellationTokenSource();
-        var ct = _scanCts.Token;
+        var scanCts = new CancellationTokenSource();
+        _scanCts = scanCts;
+        var ct = scanCts.Token;
         string p1 = _octet1.Text.Trim(), p2 = _octet2.Text.Trim(), p3 = _octet3.Text.Trim();
         string startText = _rangeStart.Text.Trim(), endText = _rangeEnd.Text.Trim();
         int start = int.TryParse(startText, out var s) ? s : 1;
@@ -464,21 +466,25 @@ public partial class MainForm : Form
         string prefix = $"{p1}.{p2}.{p3}.";
         _hosts.Clear();
         Ui(() => { _hostList.Items.Clear(); if (_scanBtn != null) _scanBtn.Enabled = false; if (_stopBtn != null) _stopBtn.Enabled = true; });
-        Log($"开始扫描 {prefix}{start}-{end} …");
+        Log($"开始扫描 {prefix}{start}-{end} …（引擎 {LanScanner.EngineVersion}，并发 32）");
 
         var probes = new Dictionary<int, byte[]>
         {
-            [4705] = JiYuPacket.BuildMessRequest(0x1, "", 1),
+            // 必须传合法的点分 IPv4：旧代码传空串会让 IpBytes 抛 FormatException，且构造语句在 try 之外，
+            // StartScan 返回的 Task 被丢弃 → 界面永远停在“进行中（已发现 0）”，这正是真机扫描卡死的直接触发点。
+            [4705] = JiYuPacket.BuildMessRequest(0x1, $"{prefix}{start}", 1),
             [7000] = new byte[] { 0x00, 0x01 },
         };
         try
         {
-            var list = await LanScanner.ScanSubnetAsync(prefix, start, end, 128, probes, null, ct, h =>
-            {
-                _hosts[h.Ip.ToString()] = h;
-                AddHostRow(h);
-            });
+            // v3.5.1：扫描完全在后台执行，期间不回调 WinForms 控件（真机上槽的旧 onFound→BeginInvoke 路径会卡住界面）。
+            // Task.Run 解开嵌套 Task；返回后由 WinForms 同步上下文一次更新表格，既无线程竞态也不依赖回调投递。
+            var list = await Task.Run(() => LanScanner.ScanSubnetAsync(prefix, start, end, 128, probes, null, ct));
+            foreach (var h in list) { _hosts[h.Ip.ToString()] = h; AddHostRow(h); }
             Log($"扫描完成：{list.Count} 台在线（末段范围 {start}-{end}）");
+            if (list.Count > 0)
+                Log("在线主机：" + string.Join(" ｜ ", list.OrderBy(h => h.Ip.GetAddressBytes()[^1])
+                    .Select(h => $"{h.Ip} {h.Mac ?? "?"} {h.HostName ?? "?"}")));
         }
         catch (OperationCanceledException)
         {
@@ -487,6 +493,9 @@ public partial class MainForm : Form
         catch (Exception ex) { Log($"扫描失败: {ex.Message}"); }
         finally
         {
+            // 完成后释放/摘除扫描状态，状态栏才会从“进行中”回到“空闲”（此前只在点停止时清空，完成后永久显示进行中）。
+            if (ReferenceEquals(_scanCts, scanCts)) _scanCts = null;
+            scanCts.Dispose();
             Ui(() => { if (_scanBtn != null) _scanBtn.Enabled = true; if (_stopBtn != null) _stopBtn.Enabled = false; });
         }
     }
@@ -531,7 +540,7 @@ public partial class MainForm : Form
         return item;
     }
 
-    private static string KindText(HostKind k) => k == HostKind.Teacher ? "teacher ★" : k == HostKind.Student ? "student" : "unknown";
+    private static string KindText(HostKind k) => k == HostKind.Teacher ? "教师 ★" : k == HostKind.Student ? "学生" : "未知";
 
     private void StopScan() { _scanCts?.Cancel(); _scanCts = null; }
 
@@ -582,7 +591,7 @@ public partial class MainForm : Form
         tb.Text =
             $"""
             JiYuKiller 机房工具箱
-                版本：3.3.0（测试版 / Beta）
+                版本：{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}(测试版 / Beta)
             作者：{AuthorName}
 
             ⚠ 授权使用声明（必读）

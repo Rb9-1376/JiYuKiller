@@ -4,8 +4,7 @@ namespace JiYuKiller.Core.Crypto;
 /// 纯 C# 单 DES（FIPS 46-3）实现——CBC 模式 + PKCS7。
 /// 用途：机房管理助手用户密码密文链（DES-CBC, key="C:\WINDO", iv=":\WINDOW"）。
 /// .NET 10 的 TripleDES 会拒绝该等价弱密钥，且平台各异，故自行实现以保证结果跨平台稳定。
-/// 自检向量：key="C:\WINDO" iv=":\WINDOW" plain="12345678"
-///           → cipher b64 "..." → 最终 8a29cc29f5951530ac69f4（见 Tests）。
+/// 注意：这里的 iv 是 C:\WINDOWS 的 Substring(1,8)，即 ":\WINDOW"（最后是 W）。
 /// </summary>
 public static class PureDes
 {
@@ -154,7 +153,9 @@ public static class PureDes
             FromU64(block, result.AsSpan(off, 8));
         }
         int pad = result[^1];
-        if (pad is < 1 or > 8) throw new InvalidDataException("PKCS7 填充非法");
+        if (pad is < 1 or > 8) throw new InvalidDataException("PKCS7 填充长度非法");
+        for (int i = result.Length - pad; i < result.Length; i++)
+            if (result[i] != pad) throw new InvalidDataException("PKCS7 填充字节非法");
         return result[..^pad];
     }
 
